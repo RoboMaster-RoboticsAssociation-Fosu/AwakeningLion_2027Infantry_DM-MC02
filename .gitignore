@@ -1,0 +1,90 @@
+# ========== 通用C/C++编译过滤（仓库自带） ==========
+# Prerequisites
+*.d
+
+# Object files
+*.o
+*.ko
+*.obj
+*.elf
+
+# Linker output
+*.ilk
+*.map
+*.exp
+
+# Precompiled Headers
+*.gch
+*.pch
+
+# Libraries
+*.lib
+*.a
+*.la
+*.lo
+
+# Shared objects (inc. Windows DLLs)
+*.dll
+*.so
+*.so.*
+*.dylib
+
+# Executables
+*.exe
+*.out
+*.app
+*.i*86
+*.x86_64
+*.hex
+
+# Debug files
+*.dSYM/
+*.su
+*.idb
+*.pdb
+
+# Kernel Module Compile Results
+*.mod*
+*.cmd
+.tmp_versions/
+modules.order
+Module.symvers
+Mkfile.old
+dkms.conf
+
+# debug information files
+*.dwo
+
+# ========== Keil MDK STM32工程专用（你本地规则） ==========
+# Keil 编译输出文件夹
+Debug/
+Objects/
+Listings/
+
+# Keil 配置临时文件
+*.uvopt
+*.uvoptx
+*.bak
+
+# 编译产物补充
+*.axf
+*.bin
+*.lst
+*.sct
+
+# JLink、调试相关
+JLink*.ini
+JLinkLog.txt
+*.dbgconf
+
+# STM32器件包（体积几百M，绝对不要上传）
+*.pack
+
+# VSCode 缓存
+.vscode/.cache/
+.vscode/*.log
+*.code-workspace
+
+# 系统垃圾
+Thumbs.db
+.DS_Store
