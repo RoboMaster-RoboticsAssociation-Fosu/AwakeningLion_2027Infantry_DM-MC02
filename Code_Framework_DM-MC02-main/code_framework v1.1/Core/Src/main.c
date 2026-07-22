@@ -116,7 +116,7 @@ int main(void)
   BSP_USART_Init();
   PS2_Init();
   /* ϵͳ�ӳ����� */
-  HAL_Delay(SYS_DELAY_START_TIME);
+//  HAL_Delay(SYS_DELAY_START_TIME);
   /* BMI088��ʼ�� */
   while (BMI088_init(&hspi2, 0) != BMI088_NO_ERROR)
   {
