@@ -1964,6 +1964,16 @@
               <FileType>1</FileType>
               <FilePath>..\User\Bsp\bsp_usb.c</FilePath>
             </File>
+            <File>
+              <FileName>bsp_vofa.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\User\Bsp\bsp_vofa.c</FilePath>
+            </File>
+            <File>
+              <FileName>bsp_vofa.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\User\Bsp\bsp_vofa.h</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>

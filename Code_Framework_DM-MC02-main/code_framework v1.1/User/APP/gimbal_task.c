@@ -9,6 +9,7 @@
 #include "gimbal_task.h"
 #include "cmsis_os.h"
 #include "user_lib.h"
+#include "bsp_vofa.h"
 
 /*云台信息结构体初始化*/
 Gimbal_Info_Typedef Gimbal = {
@@ -31,7 +32,7 @@ Gimbal_Info_Typedef Gimbal = {
     },
 };
 
-static void Gimbal_Motor_Output(Gimbal_Info_Typedef *G);
+static void Gimbal_Motor_Output(Gimbal_Info_Typedef *G, Remote_Info_Typedef *rc);
 
 /*云台任务入口*/
 void gimbal_task(void)
@@ -41,7 +42,8 @@ void gimbal_task(void)
     while (1)
     {
         Gimbal_RC_Ctrl(&Gimbal, &remote_ctrl);
-        Gimbal_Motor_Output(&Gimbal);
+        Gimbal_Motor_Output(&Gimbal, &remote_ctrl);
+		Vofa_Send();
         osDelay(GIMBAL_TASK_PERIOD_MS);
     }
 }
@@ -54,15 +56,20 @@ void Gimbal_Init(Gimbal_Info_Typedef *G)
     DM_Enable_Motor(&hfdcan1, G->DM_Motor.Data.id, Mit_mode, 10u);
 
     /*初始化 4 个 PID: 位置环 + 速度环*/
-    fp32 yaw_pos[3] = {1.0f, 0.0f, 0.0f};
-    fp32 yaw_spd[3] = {1.0f, 0.0f, 0.0f};
-    fp32 pit_pos[3] = {1.0f, 0.0f, 0.0f};
+    fp32 yaw_pos[3] = {130.0f, 0.1f, 1.0f};
+    fp32 yaw_spd[3] = {350.0f, 0.0f, 0.0f};
+    fp32 pit_pos[3] = {2.0f, 0.3f, 0.0f};
     fp32 pit_spd[3] = {1.0f, 0.0f, 0.0f};
 
     PID_init(&G->Yaw_Pos_PID,   PID_POSITION, yaw_pos, YAW_POS_MAX_OUT,   YAW_POS_MAX_IOUT);
     PID_init(&G->Yaw_Spd_PID,   PID_POSITION, yaw_spd, YAW_SPD_MAX_OUT,   YAW_SPD_MAX_IOUT);
     PID_init(&G->Pitch_Pos_PID, PID_POSITION, pit_pos, PITCH_POS_MAX_OUT, PITCH_POS_MAX_IOUT);
     PID_init(&G->Pitch_Spd_PID, PID_POSITION, pit_spd, PITCH_SPD_MAX_OUT, PITCH_SPD_MAX_IOUT);
+
+    G->yaw_torq   = 0.0f;
+    G->pitch_torq = 0.0f;
+    G->pitch_target = 30895.0;
+	G->yaw_target = INS.YawTotalAngle;
 
     G->init_flag = 1;
 }
@@ -98,7 +105,7 @@ void Gimbal_RC_Ctrl(Gimbal_Info_Typedef *G, Remote_Info_Typedef *rc)
     float dt = (float)GIMBAL_TASK_PERIOD_MS * 0.001f;
 
     /* YAW: 目标连续累加, 反馈用 INS.YawTotalAngle, 永不跳变 */
-    G->yaw_target += yaw_rate * dt;
+    G->yaw_target -= yaw_rate * dt;
 
     if (G->pitch_target < PITCH_POS_MIN || G->pitch_target > PITCH_POS_MAX)
         G->pitch_target = G->DM_Motor.Data.pos;
@@ -107,21 +114,24 @@ void Gimbal_RC_Ctrl(Gimbal_Info_Typedef *G, Remote_Info_Typedef *rc)
 }
 
 /*双环PID → MIT转矩输出*/
-static void Gimbal_Motor_Output(Gimbal_Info_Typedef *G)
+static void Gimbal_Motor_Output(Gimbal_Info_Typedef *G, Remote_Info_Typedef *rc)
 {
     if(G->init_flag == 0)
     {
         return;
     }
 
-    float yaw_torq   = 0.0f;    //yaw发送力矩
-    float pitch_torq = 0.0f;    //pit发送力矩
+    
 
-    /*s[0]≠UP → 转矩归零*/
-    if (remote_ctrl.rc.s[GIMBAL_ENABLE_SW] != RC_SW_UP)
+    /*遥控器丢失或遥控器左拨杆未在打上，转矩归零*/
+    if (remote_ctrl.rc.s[GIMBAL_ENABLE_SW] != RC_SW_UP || rc->rc_lost)
     {
-        pitch_torq = 0.0f;
-        G->pitch_target = PITCH_POS_MIN;
+		G->yaw_torq   = 0.0f;
+        G->pitch_torq = 0.0f;
+		G->pitch_target = 30895.0;
+//        G->pitch_target = 0.0f;
+		G->yaw_target = INS.YawTotalAngle;
+        DM_Motor_Ctrl(&hfdcan1, &G->DM_Motor, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0);
     }
     else
     {
@@ -131,20 +141,29 @@ static void Gimbal_Motor_Output(Gimbal_Info_Typedef *G)
                                       G->yaw_target);
 
         /*内环*/
-        yaw_torq = PID_Calc(&G->Yaw_Spd_PID,
+        G->yaw_torq = PID_Calc(&G->Yaw_Spd_PID,
                             G->DJI_Motor.Data.Velocity, yaw_spd_cmd);
 
-        /*pit外环*/
-        float pit_spd_cmd = PID_Calc(&G->Pitch_Pos_PID,
-                                     G->DM_Motor.Data.pos,
-                                     G->pitch_target);
+//        /*pit外环*/
+//        float pit_spd_cmd = PID_Calc(&G->Pitch_Pos_PID,
+//                                     INS.Pitch,
+//                                     G->pitch_target);
 
-        /*内环*/
-        pitch_torq = PID_Calc(&G->Pitch_Spd_PID,
-                              G->DM_Motor.Data.vel, pit_spd_cmd);
+//        /*内环*/
+//        G->pitch_torq = PID_Calc(&G->Pitch_Spd_PID,
+//                              G->DM_Motor.Data.vel, pit_spd_cmd);
+        DM_Motor_Ctrl(&hfdcan1, &G->DM_Motor, G->yaw_target, 0.0f, 1.0f, 1.0f, 0.0f, 1);
+
     }
 
-    /* ── MIT 模式: 只发转矩, pos/vel/kp/kd=0 ─────────────────────────── */
-    DJI_Motor_ctrl(&G->DJI_Motor,&hfdcan2,1);
-    DM_Motor_Ctrl(&hfdcan1, &G->DM_Motor,0.0f, 0.0f, 0.0f, 0.0f, pitch_torq, 1);
+    /*电流控制*/
+    G->DJI_Motor.Data.SET_Current = G->yaw_torq;
+    uint8_t data[8] = {0, 0, 
+                    (uint8_t)(G->DJI_Motor.Data.SET_Current >> 8), 
+                    (uint8_t)(G->DJI_Motor.Data.SET_Current & 0xFF), 
+                    0, 0, 0, 0};
+//    uint8_t data[8] = {0, 0, (uint8_t)(2000 >> 8), (uint8_t)(2000 & 0xFF), 0, 0, 0, 0};
+    canx_send_data(&hfdcan2, Gimbal_6020_Motor_Yaw_TXID, data, 8);
+//    /*MIT模式: 只发转矩*/
+    
 }

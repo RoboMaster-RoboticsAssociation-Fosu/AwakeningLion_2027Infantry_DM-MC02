@@ -76,6 +76,7 @@
 "ctrlboard-h7_imu\bsp_uart.o"
 "ctrlboard-h7_imu\bsp_can.o"
 "ctrlboard-h7_imu\bsp_usb.o"
+"ctrlboard-h7_imu\bsp_vofa.o"
 "ctrlboard-h7_imu\controller.o"
 "ctrlboard-h7_imu\usb_device.o"
 "ctrlboard-h7_imu\usbd_desc.o"

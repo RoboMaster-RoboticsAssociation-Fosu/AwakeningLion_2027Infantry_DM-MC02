@@ -28,6 +28,7 @@
 #include "INS_task.h"
 #include "chassis_task.h"
 #include "ps2_task.h"
+#include "gimbal_task.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -217,7 +218,8 @@ void GIMBAL_Task(void const * argument)
   /* Infinite loop */
   for(;;)
   {
-    osDelay(1);
+	  gimbal_task();
+	osDelay(1);
   }
   /* USER CODE END GIMBAL_Task */
 }

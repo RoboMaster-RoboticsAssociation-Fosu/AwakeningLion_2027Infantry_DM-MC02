@@ -23,7 +23,7 @@
 
 /*CAN 标识符*/
 #define Gimbal_J4310_Motor_Pitch_TXID  0x01
-#define Gimbal_6020_Motor_Yaw_TXID    0x1FF
+#define Gimbal_6020_Motor_Yaw_TXID    0x1FE
 #define Gimbal_J4310_Motor_Pitch_RXID  0x11
 #define Gimbal_6020_Motor_Yaw_RXID    0x206
 
@@ -33,13 +33,13 @@
 #define GIMBAL_ENABLE_SW        0       //左拨杆
 
 /*遥控器灵敏度*/
-#define GIMBAL_YAW_SENSITIVITY   0.005f //yaw灵敏度
-#define GIMBAL_PITCH_SENSITIVITY 0.004f //pit灵敏度
+#define GIMBAL_YAW_SENSITIVITY   0.004f //yaw灵敏度
+#define GIMBAL_PITCH_SENSITIVITY 0.8f //pit灵敏度
 #define GIMBAL_RC_DEADZONE       10     //摇杆死区，Remote_Control中也有死区，后续测试是否需要
 
 /*PITCH 机械限位*/
-#define PITCH_POS_MIN            2.647f //pit最高机械角
-#define PITCH_POS_MAX            3.703f //pit最低机械角
+#define PITCH_POS_MAX            31395.0f //pit最高机械角
+#define PITCH_POS_MIN            30428.0f //pit最低机械角
 
 /*任务周期*/
 #define GIMBAL_TASK_PERIOD_MS    10     //freertos任务阻塞时间
@@ -49,14 +49,14 @@
 #define YAW_POS_KP               1.0f
 #define YAW_POS_KI               0.0f
 #define YAW_POS_KD               0.0f
-#define YAW_POS_MAX_OUT          3.0f       //最大输出=角速率 rad/s
-#define YAW_POS_MAX_IOUT         0.3f
+#define YAW_POS_MAX_OUT          300.0f       //最大输出=转速 rpm
+#define YAW_POS_MAX_IOUT         1.0f
 
 /*PID 参数: YAW 速度环 (内环, 反馈=电机Data.vel)*/
 #define YAW_SPD_KP               1.0f
 #define YAW_SPD_KI               0.0f
 #define YAW_SPD_KD               0.0f
-#define YAW_SPD_MAX_OUT          1.0f       //最大输出=转矩 Nm
+#define YAW_SPD_MAX_OUT          16384.0f   //最大输出=电流 A
 #define YAW_SPD_MAX_IOUT         0.1f
 
 /*PID 参数: PITCH 位置环 (外环, 反馈=电机Data.pos)*/
@@ -64,14 +64,14 @@
 #define PITCH_POS_KI             0.0f
 #define PITCH_POS_KD             0.0f
 #define PITCH_POS_MAX_OUT        3.0f       //最大输出=角速率 rad/s
-#define PITCH_POS_MAX_IOUT       0.3f
+#define PITCH_POS_MAX_IOUT       0.8f
 
 /*PID 参数: PITCH 速度环 (内环, 反馈=电机Data.vel)*/
 #define PITCH_SPD_KP             1.0f
 #define PITCH_SPD_KI             0.0f
 #define PITCH_SPD_KD             0.0f
-#define PITCH_SPD_MAX_OUT        3.0f       //最大输出=转矩 Nm
-#define PITCH_SPD_MAX_IOUT       0.3f
+#define PITCH_SPD_MAX_OUT        5.0f       //最大输出=转矩 Nm
+#define PITCH_SPD_MAX_IOUT       0.5f
 
 /*云台信息结构体*/
 typedef struct
@@ -84,6 +84,8 @@ typedef struct
     PidTypedef            Pitch_Spd_PID;    //pit速度环PID
     float yaw_target;                       //yaw目标值
     float pitch_target;                     //pit目标值
+    float yaw_torq;                         //yaw发送电流
+    float pitch_torq;                       //pit发送力矩
     uint8_t init_flag;                      //初始化完成标志位
 } Gimbal_Info_Typedef;
 

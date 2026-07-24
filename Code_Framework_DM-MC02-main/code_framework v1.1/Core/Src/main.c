@@ -115,6 +115,7 @@ int main(void)
   /*���ڳ�ʼ�� */
   BSP_USART_Init();
   PS2_Init();
+  Vofa_Init();
   /* ϵͳ�ӳ����� */
 //  HAL_Delay(SYS_DELAY_START_TIME);
   /* BMI088��ʼ�� */
