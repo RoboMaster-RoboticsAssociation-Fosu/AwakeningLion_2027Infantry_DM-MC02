@@ -58,8 +58,8 @@ void Gimbal_Init(Gimbal_Info_Typedef *G)
     /*初始化 4 个 PID: 位置环 + 速度环*/
     fp32 yaw_pos[3] = {130.0f, 0.1f, 1.0f};
     fp32 yaw_spd[3] = {350.0f, 0.0f, 0.0f};
-    fp32 pit_pos[3] = {2.0f, 0.3f, 0.0f};
-    fp32 pit_spd[3] = {1.0f, 0.0f, 0.0f};
+    fp32 pit_pos[3] = {8.0f, 0.1f, 0.0f};
+    fp32 pit_spd[3] = {1.05f, 0.0f, 0.0f};
 
     PID_init(&G->Yaw_Pos_PID,   PID_POSITION, yaw_pos, YAW_POS_MAX_OUT,   YAW_POS_MAX_IOUT);
     PID_init(&G->Yaw_Spd_PID,   PID_POSITION, yaw_spd, YAW_SPD_MAX_OUT,   YAW_SPD_MAX_IOUT);
@@ -121,17 +121,13 @@ static void Gimbal_Motor_Output(Gimbal_Info_Typedef *G, Remote_Info_Typedef *rc)
         return;
     }
 
-    
-
     /*遥控器丢失或遥控器左拨杆未在打上，转矩归零*/
     if (remote_ctrl.rc.s[GIMBAL_ENABLE_SW] != RC_SW_UP || rc->rc_lost)
     {
 		G->yaw_torq   = 0.0f;
         G->pitch_torq = 0.0f;
-		G->pitch_target = 30895.0;
-//        G->pitch_target = 0.0f;
+        G->pitch_target = 0.0f;
 		G->yaw_target = INS.YawTotalAngle;
-        DM_Motor_Ctrl(&hfdcan1, &G->DM_Motor, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0);
     }
     else
     {
@@ -144,15 +140,14 @@ static void Gimbal_Motor_Output(Gimbal_Info_Typedef *G, Remote_Info_Typedef *rc)
         G->yaw_torq = PID_Calc(&G->Yaw_Spd_PID,
                             G->DJI_Motor.Data.Velocity, yaw_spd_cmd);
 
-//        /*pit外环*/
-//        float pit_spd_cmd = PID_Calc(&G->Pitch_Pos_PID,
-//                                     INS.Pitch,
-//                                     G->pitch_target);
+        /*pit外环*/
+        float pit_spd_cmd = PID_Calc(&G->Pitch_Pos_PID,
+                                     INS.Pitch,
+                                     G->pitch_target);
 
-//        /*内环*/
-//        G->pitch_torq = PID_Calc(&G->Pitch_Spd_PID,
-//                              G->DM_Motor.Data.vel, pit_spd_cmd);
-        DM_Motor_Ctrl(&hfdcan1, &G->DM_Motor, G->yaw_target, 0.0f, 1.0f, 1.0f, 0.0f, 1);
+        /*内环*/
+        G->pitch_torq = PID_Calc(&G->Pitch_Spd_PID,
+                              G->DM_Motor.Data.vel, pit_spd_cmd);
 
     }
 
@@ -162,8 +157,7 @@ static void Gimbal_Motor_Output(Gimbal_Info_Typedef *G, Remote_Info_Typedef *rc)
                     (uint8_t)(G->DJI_Motor.Data.SET_Current >> 8), 
                     (uint8_t)(G->DJI_Motor.Data.SET_Current & 0xFF), 
                     0, 0, 0, 0};
-//    uint8_t data[8] = {0, 0, (uint8_t)(2000 >> 8), (uint8_t)(2000 & 0xFF), 0, 0, 0, 0};
     canx_send_data(&hfdcan2, Gimbal_6020_Motor_Yaw_TXID, data, 8);
-//    /*MIT模式: 只发转矩*/
-    
+    /*MIT模式: 只发转矩*/
+    DM_Motor_Ctrl(&hfdcan1, &G->DM_Motor, 0.0f, 0.0f, 0.0f, 0.0f, G->pitch_torq, 0);
 }

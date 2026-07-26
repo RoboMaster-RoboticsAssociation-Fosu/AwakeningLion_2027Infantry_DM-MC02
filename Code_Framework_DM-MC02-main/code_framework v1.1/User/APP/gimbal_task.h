@@ -34,39 +34,39 @@
 
 /*遥控器灵敏度*/
 #define GIMBAL_YAW_SENSITIVITY   0.004f //yaw灵敏度
-#define GIMBAL_PITCH_SENSITIVITY 0.8f //pit灵敏度
+#define GIMBAL_PITCH_SENSITIVITY 0.003f //pit灵敏度
 #define GIMBAL_RC_DEADZONE       10     //摇杆死区，Remote_Control中也有死区，后续测试是否需要
 
 /*PITCH 机械限位*/
-#define PITCH_POS_MAX            31395.0f //pit最高机械角
-#define PITCH_POS_MIN            30428.0f //pit最低机械角
+#define PITCH_POS_MAX            0.44f //pit最高机械角
+#define PITCH_POS_MIN            -0.44f //pit最低机械角
 
 /*任务周期*/
 #define GIMBAL_TASK_PERIOD_MS    10     //freertos任务阻塞时间
 
-//使用数组初始化PID，以下宏定义中KP,KI,KD项暂未使用
-/*PID 参数: YAW 位置环 (外环, 反馈=INS.YawTotalAngle)*/
+/*使用数组初始化PID，以下宏定义中KP,KI,KD项暂未使用*/
+/*PID 参数: YAW 位置环*/
 #define YAW_POS_KP               1.0f
 #define YAW_POS_KI               0.0f
 #define YAW_POS_KD               0.0f
 #define YAW_POS_MAX_OUT          300.0f       //最大输出=转速 rpm
 #define YAW_POS_MAX_IOUT         1.0f
 
-/*PID 参数: YAW 速度环 (内环, 反馈=电机Data.vel)*/
+/*PID 参数: YAW 速度环*/
 #define YAW_SPD_KP               1.0f
 #define YAW_SPD_KI               0.0f
 #define YAW_SPD_KD               0.0f
 #define YAW_SPD_MAX_OUT          16384.0f   //最大输出=电流 A
 #define YAW_SPD_MAX_IOUT         0.1f
 
-/*PID 参数: PITCH 位置环 (外环, 反馈=电机Data.pos)*/
+/*PID 参数: PITCH 位置环*/
 #define PITCH_POS_KP             1.0f
 #define PITCH_POS_KI             0.0f
 #define PITCH_POS_KD             0.0f
 #define PITCH_POS_MAX_OUT        3.0f       //最大输出=角速率 rad/s
 #define PITCH_POS_MAX_IOUT       0.8f
 
-/*PID 参数: PITCH 速度环 (内环, 反馈=电机Data.vel)*/
+/*PID 参数: PITCH 速度环*/
 #define PITCH_SPD_KP             1.0f
 #define PITCH_SPD_KI             0.0f
 #define PITCH_SPD_KD             0.0f
