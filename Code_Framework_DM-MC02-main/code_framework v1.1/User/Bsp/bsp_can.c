@@ -224,6 +224,12 @@ void HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t RxFifo0ITs)
 			case Gimbal_J4310_Motor_Pitch_RXID:
 				DM_Motor_Info_Update(&Gimbal.DM_Motor, g_Can1RxData, RxHeader1.DataLength);
 				break;
+			case Shoot_Motor_FIR1_RxID:
+				DJI_Motor_Info_Update(&Shoot.Motor[SHOOT_FIR1_ID], g_Can1RxData, RxHeader1.DataLength);
+				break;
+			case Shoot_Motor_FIR2_RxID:
+				DJI_Motor_Info_Update(&Shoot.Motor[SHOOT_FIR2_ID], g_Can1RxData, RxHeader1.DataLength);
+				break;
 //			case Chassis_3508_Motor1_RxID  :DJI_Motor_Info_Update(&Chassis_Ctrl.Wheel_Motor[0],g_Can1RxData,RxHeader1.DataLength);break;
 //			case Chassis_3508_Motor2_RxID  :DJI_Motor_Info_Update(&Chassis_Ctrl.Wheel_Motor[1],g_Can1RxData,RxHeader1.DataLength);break;	
 //			case Chassis_3508_Motor3_RxID  :DJI_Motor_Info_Update(&Chassis_Ctrl.Wheel_Motor[2],g_Can1RxData,RxHeader1.DataLength);break;
@@ -267,6 +273,9 @@ void HAL_FDCAN_RxFifo1Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t RxFifo1ITs)
 		{
 			case Gimbal_6020_Motor_Yaw_RXID:
 				DJI_Motor_Info_Update(&Gimbal.DJI_Motor, g_Can2RxData, RxHeader2.DataLength);
+				break;
+			case Shoot_Motor_FEEDER_RxID:
+				DJI_Motor_Info_Update(&Shoot.Motor[2], g_Can2RxData, RxHeader2.DataLength);
 				break;
 //			case Chassis_J4340_Motor_L_RxID:DM_Motor_Info_Update(&Chassis_Ctrl.Joint_Motor[LEFT],g_Can2RxData,RxHeader2.DataLength);break;
 //			case Chassis_J4340_Motor_R_RxID:DM_Motor_Info_Update(&Chassis_Ctrl.Joint_Motor[RIGHT],g_Can2RxData,RxHeader2.DataLength);break;				

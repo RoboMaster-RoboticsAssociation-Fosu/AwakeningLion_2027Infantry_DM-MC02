@@ -237,6 +237,7 @@ void SHOOT_Task(void const * argument)
   /* Infinite loop */
   for(;;)
   {
+	  shoot_task();
     osDelay(1);
   }
   /* USER CODE END SHOOT_Task */

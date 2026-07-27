@@ -9,9 +9,9 @@
 #include "Remote_Control.h"
 
 /*电机索引*/
-#define SHOOT_FIR1_ID      1        //左摩擦轮
-#define SHOOT_FIR2_ID      2        //右摩擦轮
-#define SHOOT_FEEDER_ID    1        //拨盘电机
+#define SHOOT_FIR1_ID      0        //左摩擦轮
+#define SHOOT_FIR2_ID      1        //右摩擦轮
+#define SHOOT_FEEDER_ID    2        //拨盘电机
 
 /*CAN 标识符*/
 #define Shoot_Motor_FIR_TxID        0x200   //摩擦轮can发送id(can1)
@@ -21,7 +21,8 @@
 #define Shoot_Motor_FEEDER_RxID     0x201   //拨盘电机反馈id(can2)
 
 /*摩擦轮转速*/
-#define FIR_RPM_DEFAULT         1000        //目标转速(RPM),
+#define FIR1_RPM_DEFAULT         2000        //左摩擦轮目标转速(RPM)
+#define FIR2_RPM_DEFAULT         2000        //右摩擦轮目标转速(RPM)
 
 /*拨盘参数*/
 #define FEEDER_FIRE_ANGLE       45.0f       //单发转动角度(°)
@@ -33,7 +34,7 @@
 #define FIR_SPEED_KI            0.3f      
 #define FIR_SPEED_KD            0.5f       
 #define FIR_PID_MAX_OUT         16384.0f    //输出上限
-#define FIR_PID_MAX_IOUT        5000.0f     //积分上限
+#define FIR_PID_MAX_IOUT        2000.0f     //积分上限
 
 /*使用数组初始化PID，以下宏定义中KP,KI,KD项暂未使用*/
 /*PID 参数: 拨盘位置环*/
@@ -41,31 +42,33 @@
 #define FEEDER_POS_KI           0.01f
 #define FEEDER_POS_KD           0.0f
 #define FEEDER_CASCADE_MAX_SPD  5000.0f     //位置环最大输出转速(RPM)
+#define FEEDER_CASCADE_MAX_IOUT 2000.0f     //积分上限 
 
 /*使用数组初始化PID，以下宏定义中KP,KI,KD项暂未使用*/
 /*PID 参数: 拨盘速度环*/
-#define FEEDER_TEXT_RPM          800.0f
 #define FEEDER_SPD_KP            7.0f
 #define FEEDER_SPD_KI            0.15f
 #define FEEDER_SPD_KD            0.5f
-#define FEEDER_SPD_MAX_OUT       16000.0f   //输出上限
+#define FEEDER_SPD_MAX_OUT       10000.0f   //输出上限
 #define FEEDER_SPD_MAX_IOUT      2000.0f    //积分上限 
 
 /*使用数组初始化PID，以下宏定义中KP,KI,KD项暂未使用*/
-/*PID 参数: 拨盘补单速度环*/
-#define FEEDER_TEXT_RPM          800.0f
-#define FEEDER_SPD_KP            7.0f
-#define FEEDER_SPD_KI            0.15f
-#define FEEDER_SPD_KD            0.5f
-#define FEEDER_SPD_MAX_OUT       16000.0f   //输出上限
-#define FEEDER_SPD_MAX_IOUT      2000.0f    //积分上限 
+/*PID 参数: 拨盘补弹速度环*/
+#define FEEDER_KP               5.0f
+#define FEEDER_KI               0.1f
+#define FEEDER_KD               0.0f
+
+#define FEEDER_SUPP_RPM          2000.0f     //匀速补弹目标速度
 
 /*遥控器通道映射*/
 #define SHOOT_FIRE_SW           1           //s[1] = 右开关: UP=1, MID=3, DOWN=2
 
+#define SHOOT_SW_DEBOUNCE_CNT   5           //拨杆去抖计数值
+
+#define FEEDER_FIRE_MAX_CYCLES  50          //拨盘超时阈值
 
 /*任务周期*/
-#define SHOOT_TASK_PERIOD_MS    10          /* 控制周期 (10ms = 100Hz) */
+#define SHOOT_TASK_PERIOD_MS    10          //控制周期 (10ms = 100Hz)
 
 /*发射状态枚举*/
 typedef enum
@@ -81,23 +84,23 @@ typedef struct
 {
     DJI_Motor_Info_Typedef  Motor[3];           
     PidTypedef              Speed_PID[2];           //摩擦轮速度 PID
-    PidTypedef              Feeder_PID;             //拨盘位置 PID
+    PidTypedef              Feeder_Pos_PID;         //拨盘位置 PID
     PidTypedef              Feeder_Speed_PID;       //拨盘速度 PID
+    PidTypedef              Feeder_PID;             //拨盘速度 PID
     Shoot_State_e           state;                  //当前状态机状态
     float                   target_fir_rpm[2];      //目标摩擦轮转速 左0右1 (RPM) 
-    float                   feeder_total_angle;     //拨盘发射累计编码器值,
-    float                   feeder_target_angle;    //拨盘目标编码器值,
+    float                   feeder_target_angle;
+    float                   feeder_angle_start;
     uint8_t                 init_flag;              //初始化完成标志
     uint8_t                 last_sw_state;          //上一次 s[1] 状态
     uint8_t                 fire_phase;             //0=等待进入FIRE, 1=FIRE执行中
-    uint8_t                 mid_cnt;                //MID 去抖计数器
-    uint8_t                 hold_locked;            //PREPARE拨盘位置锁定标志
+    uint8_t                 up_cnt;                 //UP去抖计数器
+    uint8_t                 mid_cnt;                //MID去抖计数器
+    uint8_t                 down_cnt;               //DOWN去抖计数器
 } Shoot_Info_Typedef;
 
-/* ── 全局实例 ──────────────────────────────────────────────────────────── */
 extern Shoot_Info_Typedef Shoot;
 
-/* ── 函数声明 ──────────────────────────────────────────────────────────── */
 void shoot_task(void);
 void Shoot_Init(Shoot_Info_Typedef *Shoot);
 void Shoot_RC_Ctrl(Shoot_Info_Typedef *Shoot, Remote_Info_Typedef *rc);

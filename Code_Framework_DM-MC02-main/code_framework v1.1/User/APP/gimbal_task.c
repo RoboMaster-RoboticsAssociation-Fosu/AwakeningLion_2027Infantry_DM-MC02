@@ -43,7 +43,7 @@ void gimbal_task(void)
     {
         Gimbal_RC_Ctrl(&Gimbal, &remote_ctrl);
         Gimbal_Motor_Output(&Gimbal, &remote_ctrl);
-		Vofa_Send();
+  		Vofa_Send();
         osDelay(GIMBAL_TASK_PERIOD_MS);
     }
 }
