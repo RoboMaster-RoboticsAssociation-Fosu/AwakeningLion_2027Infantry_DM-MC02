@@ -4,8 +4,8 @@
 #include "bsp_vofa.h"
 
 /* 拨盘: 发射用pid */
-fp32 feeder_pos_pid[3]  = {50.0f, 0.0f, 0.0f};
-fp32 feeder_spd_pid[3]  = {2.0f, 0.0f, 0.0f};
+fp32 feeder_pos_pid[3]  = {600.0f, 0.1f, 0.0f};
+fp32 feeder_spd_pid[3]  = {10.0f, 0.0f, 0.0f};
 /* 拨盘: 补弹用pid 纯速度环 */
 fp32 feeder_feed_pid[3] = {1.0f,  0.0f,  0.0f};
 
@@ -54,7 +54,7 @@ void shoot_task(void)
         Shoot_RC_Ctrl(&Shoot, &remote_ctrl);    //遥控器,状态切换
         Shoot_State_Machine(&Shoot);            //状态机
         Shoot_Motor_Output(&Shoot);         
-        Vofa_Send();
+//        Vofa_Send();
         osDelay(SHOOT_TASK_PERIOD_MS);
     }
 }

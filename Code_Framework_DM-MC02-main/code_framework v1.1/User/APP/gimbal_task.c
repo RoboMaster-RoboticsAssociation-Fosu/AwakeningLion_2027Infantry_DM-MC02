@@ -38,12 +38,35 @@ static void Gimbal_Motor_Output(Gimbal_Info_Typedef *G, Remote_Info_Typedef *rc)
 void gimbal_task(void)
 {
     Gimbal_Init(&Gimbal);
-
+    uint8_t pitch_test_done = 0;
     while (1)
     {
         Gimbal_RC_Ctrl(&Gimbal, &remote_ctrl);
         Gimbal_Motor_Output(&Gimbal, &remote_ctrl);
-  		Vofa_Send();
+
+//				//拟合重力补偿用
+//		if (!pitch_test_done && remote_ctrl.rc.s[GIMBAL_ENABLE_SW] == RC_SW_UP)
+//		{	
+//			
+//            Gimbal.pitch_torq = PID_Calc(&Gimbal.Pitch_Spd_PID,
+//                            Gimbal.DM_Motor.Data.vel,-2);
+//            Gimbal.pitch_torq += Gravity_compensation(INS.Pitch,Gimbal.DM_Motor.Data.vel);
+//		    DM_Motor_Ctrl(&hfdcan1 , &Gimbal.DM_Motor,
+//                        0.0f, 0.0f, 0.0f, 0.0f, Gimbal.pitch_torq, 1);
+
+//			if (INS.Pitch != PITCH_POS_MIN)
+//			{
+//				Vofa_Send();
+//			}
+//		}
+//		else if (remote_ctrl.rc.s[GIMBAL_ENABLE_SW] != RC_SW_UP)
+//		{
+//			DM_Motor_Ctrl(&hfdcan1, &Gimbal.DM_Motor,
+//                        0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1);  
+//		}
+////拟合重力补偿用
+
+//  		Vofa_Send();
         osDelay(GIMBAL_TASK_PERIOD_MS);
     }
 }
@@ -56,10 +79,10 @@ void Gimbal_Init(Gimbal_Info_Typedef *G)
     DM_Enable_Motor(&hfdcan1, G->DM_Motor.Data.id, Mit_mode, 10u);
 
     /*初始化 4 个 PID: 位置环 + 速度环*/
-    fp32 yaw_pos[3] = {130.0f, 0.1f, 1.0f};
-    fp32 yaw_spd[3] = {350.0f, 0.0f, 0.0f};
+    fp32 yaw_pos[3] = {1200.0f, 0.1f, 0.0f};
+    fp32 yaw_spd[3] = {160.0f, 0.0f, 0.0f};
     fp32 pit_pos[3] = {8.0f, 0.1f, 0.0f};
-    fp32 pit_spd[3] = {1.05f, 0.0f, 0.0f};
+    fp32 pit_spd[3] = {1.5f, 0.0f, 0.0f};
 
     PID_init(&G->Yaw_Pos_PID,   PID_POSITION, yaw_pos, YAW_POS_MAX_OUT,   YAW_POS_MAX_IOUT);
     PID_init(&G->Yaw_Spd_PID,   PID_POSITION, yaw_spd, YAW_SPD_MAX_OUT,   YAW_SPD_MAX_IOUT);
@@ -160,4 +183,49 @@ static void Gimbal_Motor_Output(Gimbal_Info_Typedef *G, Remote_Info_Typedef *rc)
     canx_send_data(&hfdcan2, Gimbal_6020_Motor_Yaw_TXID, data, 8);
     /*MIT模式: 只发转矩*/
     DM_Motor_Ctrl(&hfdcan1, &G->DM_Motor, 0.0f, 0.0f, 0.0f, 0.0f, G->pitch_torq, 0);
+//    G->pitch_torq = Gravity_compensation(INS.Pitch,Gimbal.DM_Motor.Data.vel);
+//    DM_Motor_Ctrl(&hfdcan1, &G->DM_Motor, 0.0f, 0.0f, 0.0f, 0.0f, G->pitch_torq, 0);
+    
+}
+
+float Gravity_compensation(float angle,float w)
+{
+	float iq;
+	float angle_5 = angle*angle*angle*angle*angle;
+	float angle_4 = angle*angle*angle*angle;
+	float angle_3 = angle*angle*angle;
+	float angle_2 = angle*angle;
+	float width = 0.6f;
+	
+	double iq_up = +28.2734f *angle_5
+					+23.8201f * angle_4
+					-4.5650f*angle_3
+					-2.1745f*angle_2
+					+0.0859f*angle
+				  +0.7896;
+
+	double iq_down = 64.9090f *angle_5
+					 -43.4392f *angle_4
+					 -18.7926f*angle_3
+					 +4.2658f*angle_2
+					 +1.1366f*angle
+				   +0.0445;
+
+	float b = (iq_up + iq_down)/2;
+	float k = (iq_up - b)/width;
+	if(w >=0 )
+	{
+		if(w <= width)
+			iq = b + k*w;
+		else
+			iq = iq_up;
+	}
+	else if(w < 0)
+	{
+		if(w >= -width)
+			iq = b + k*w;
+		else
+			iq = iq_down;
+	}
+	return iq;
 }

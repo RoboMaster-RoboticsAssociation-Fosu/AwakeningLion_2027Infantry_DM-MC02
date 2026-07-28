@@ -21,8 +21,8 @@
 #define Shoot_Motor_FEEDER_RxID     0x201   //拨盘电机反馈id(can2)
 
 /*摩擦轮转速*/
-#define FIR1_RPM_DEFAULT         2000        //左摩擦轮目标转速(RPM)
-#define FIR2_RPM_DEFAULT         2000        //右摩擦轮目标转速(RPM)
+#define FIR1_RPM_DEFAULT         3000        //左摩擦轮目标转速(RPM)
+#define FIR2_RPM_DEFAULT         3000        //右摩擦轮目标转速(RPM)
 
 /*拨盘参数*/
 #define FEEDER_FIRE_ANGLE       45.0f       //单发转动角度(°)
@@ -58,7 +58,7 @@
 #define FEEDER_KI               0.1f
 #define FEEDER_KD               0.0f
 
-#define FEEDER_SUPP_RPM          2000.0f     //匀速补弹目标速度
+#define FEEDER_SUPP_RPM          1500.0f     //匀速补弹目标速度
 
 /*遥控器通道映射*/
 #define SHOOT_FIRE_SW           1           //s[1] = 右开关: UP=1, MID=3, DOWN=2
@@ -68,7 +68,7 @@
 #define FEEDER_FIRE_MAX_CYCLES  50          //拨盘超时阈值
 
 /*任务周期*/
-#define SHOOT_TASK_PERIOD_MS    10          //控制周期 (10ms = 100Hz)
+#define SHOOT_TASK_PERIOD_MS    4          //控制周期 ms
 
 /*发射状态枚举*/
 typedef enum
@@ -89,8 +89,8 @@ typedef struct
     PidTypedef              Feeder_PID;             //拨盘速度 PID
     Shoot_State_e           state;                  //当前状态机状态
     float                   target_fir_rpm[2];      //目标摩擦轮转速 左0右1 (RPM) 
-    float                   feeder_target_angle;
-    float                   feeder_angle_start;
+    float                   feeder_target_angle;    //拨盘目标角度
+    float                   feeder_angle_start;     //拨盘起始角度
     uint8_t                 init_flag;              //初始化完成标志
     uint8_t                 last_sw_state;          //上一次 s[1] 状态
     uint8_t                 fire_phase;             //0=等待进入FIRE, 1=FIRE执行中
@@ -107,4 +107,4 @@ void Shoot_RC_Ctrl(Shoot_Info_Typedef *Shoot, Remote_Info_Typedef *rc);
 void Shoot_State_Machine(Shoot_Info_Typedef *Shoot);
 void Shoot_Motor_Output(Shoot_Info_Typedef *Shoot);
 
-#endif /* __SHOOT_TASK_H__ */
+#endif

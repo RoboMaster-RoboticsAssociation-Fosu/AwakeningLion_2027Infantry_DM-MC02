@@ -33,7 +33,7 @@
 #define GIMBAL_ENABLE_SW        0       //左拨杆
 
 /*遥控器灵敏度*/
-#define GIMBAL_YAW_SENSITIVITY   0.004f //yaw灵敏度
+#define GIMBAL_YAW_SENSITIVITY   0.006f //yaw灵敏度
 #define GIMBAL_PITCH_SENSITIVITY 0.003f //pit灵敏度
 #define GIMBAL_RC_DEADZONE       10     //摇杆死区，Remote_Control中也有死区，后续测试是否需要
 
@@ -42,7 +42,7 @@
 #define PITCH_POS_MIN            -0.44f //pit最低机械角
 
 /*任务周期*/
-#define GIMBAL_TASK_PERIOD_MS    10     //freertos任务阻塞时间
+#define GIMBAL_TASK_PERIOD_MS    4     //freertos任务阻塞时间
 
 /*使用数组初始化PID，以下宏定义中KP,KI,KD项暂未使用*/
 /*PID 参数: YAW 位置环*/
@@ -70,7 +70,7 @@
 #define PITCH_SPD_KP             1.0f
 #define PITCH_SPD_KI             0.0f
 #define PITCH_SPD_KD             0.0f
-#define PITCH_SPD_MAX_OUT        5.0f       //最大输出=转矩 Nm
+#define PITCH_SPD_MAX_OUT        3.0f       //最大输出=转矩 Nm
 #define PITCH_SPD_MAX_IOUT       0.5f
 
 /*云台信息结构体*/
@@ -94,5 +94,6 @@ extern Gimbal_Info_Typedef Gimbal;
 void gimbal_task(void);
 void Gimbal_Init(Gimbal_Info_Typedef *Gimbal);
 void Gimbal_RC_Ctrl(Gimbal_Info_Typedef *Gimbal, Remote_Info_Typedef *rc);
+float Gravity_compensation(float angle,float w);
 
 #endif

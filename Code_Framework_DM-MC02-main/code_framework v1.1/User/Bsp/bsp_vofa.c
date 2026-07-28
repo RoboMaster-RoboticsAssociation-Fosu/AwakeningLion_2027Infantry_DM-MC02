@@ -24,8 +24,8 @@ void Vofa_Send()
 	if (huart10.gState != HAL_UART_STATE_READY)
         return;  // 发送失败则跳过
 	
-	vofa_data[0] = Shoot.feeder_angle_start; 
-	vofa_data[1] = Shoot.feeder_target_angle;
+	vofa_data[0] = Gimbal.pitch_torq; 
+	vofa_data[1] = INS.Pitch;
 	vofa_data[2] = 0; 
 	vofa_data[3] = 0;
 	vofa_data[4] = 0;
