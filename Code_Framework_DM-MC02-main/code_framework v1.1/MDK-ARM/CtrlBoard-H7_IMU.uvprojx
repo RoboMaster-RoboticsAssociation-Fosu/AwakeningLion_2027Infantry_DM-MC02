@@ -1205,6 +1205,11 @@
               <FileType>1</FileType>
               <FilePath>..\User\Devices\PS2_Device\PS2_Device.c</FilePath>
             </File>
+            <File>
+              <FileName>c615_simple.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\User\Devices\DJI_Motor\c615_simple.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -1920,19 +1925,9 @@
               <FilePath>..\User\APP\gimbal_task.c</FilePath>
             </File>
             <File>
-              <FileName>gimbal_task.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>..\User\APP\gimbal_task.h</FilePath>
-            </File>
-            <File>
               <FileName>shoot_task.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\User\APP\shoot_task.c</FilePath>
-            </File>
-            <File>
-              <FileName>shoot_task.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>..\User\APP\shoot_task.h</FilePath>
             </File>
           </Files>
         </Group>
@@ -1968,11 +1963,6 @@
               <FileName>bsp_vofa.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\User\Bsp\bsp_vofa.c</FilePath>
-            </File>
-            <File>
-              <FileName>bsp_vofa.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>..\User\Bsp\bsp_vofa.h</FilePath>
             </File>
           </Files>
         </Group>

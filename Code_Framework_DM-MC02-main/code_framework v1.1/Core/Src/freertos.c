@@ -181,7 +181,7 @@ void CHASSIS_Task(void const * argument)
   /* Infinite loop */
   for(;;)
   {
-    chassis_task();
+    //chassis_task();
   }
   /* USER CODE END CHASSIS_Task */
 }

@@ -22,9 +22,9 @@
 #define PITCH  1
 
 /*CAN 标识符*/
-#define Gimbal_J4310_Motor_Pitch_TXID  0x01
+#define Gimbal_J4310_Motor_Pitch_TXID  0x02
 #define Gimbal_6020_Motor_Yaw_TXID    0x1FE
-#define Gimbal_J4310_Motor_Pitch_RXID  0x11
+#define Gimbal_J4310_Motor_Pitch_RXID  0x22
 #define Gimbal_6020_Motor_Yaw_RXID    0x206
 
 /*遥控器通道映射*/
@@ -42,7 +42,7 @@
 #define PITCH_POS_MIN            -0.44f //pit最低机械角
 
 /*任务周期*/
-#define GIMBAL_TASK_PERIOD_MS    4     //freertos任务阻塞时间
+#define GIMBAL_TASK_PERIOD_MS    2     //freertos任务阻塞时间
 
 /*使用数组初始化PID，以下宏定义中KP,KI,KD项暂未使用*/
 /*PID 参数: YAW 位置环*/
@@ -50,14 +50,14 @@
 #define YAW_POS_KI               0.0f
 #define YAW_POS_KD               0.0f
 #define YAW_POS_MAX_OUT          300.0f       //最大输出=转速 rpm
-#define YAW_POS_MAX_IOUT         1.0f
+#define YAW_POS_MAX_IOUT         10.0f
 
 /*PID 参数: YAW 速度环*/
 #define YAW_SPD_KP               1.0f
 #define YAW_SPD_KI               0.0f
 #define YAW_SPD_KD               0.0f
-#define YAW_SPD_MAX_OUT          16384.0f   //最大输出=电流 A
-#define YAW_SPD_MAX_IOUT         0.1f
+#define YAW_SPD_MAX_OUT          13384.0f   //最大输出=电流 A
+#define YAW_SPD_MAX_IOUT         2000.0f
 
 /*PID 参数: PITCH 位置环*/
 #define PITCH_POS_KP             1.0f
@@ -94,6 +94,7 @@ extern Gimbal_Info_Typedef Gimbal;
 void gimbal_task(void);
 void Gimbal_Init(Gimbal_Info_Typedef *Gimbal);
 void Gimbal_RC_Ctrl(Gimbal_Info_Typedef *Gimbal, Remote_Info_Typedef *rc);
+static void Gimbal_Motor_Output(Gimbal_Info_Typedef *G, Remote_Info_Typedef *rc);
 float Gravity_compensation(float angle,float w);
 
 #endif

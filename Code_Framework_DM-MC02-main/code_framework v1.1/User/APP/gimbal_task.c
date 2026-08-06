@@ -32,8 +32,6 @@ Gimbal_Info_Typedef Gimbal = {
     },
 };
 
-static void Gimbal_Motor_Output(Gimbal_Info_Typedef *G, Remote_Info_Typedef *rc);
-
 /*云台任务入口*/
 void gimbal_task(void)
 {
@@ -74,15 +72,18 @@ void gimbal_task(void)
 /*云台初始化*/
 void Gimbal_Init(Gimbal_Info_Typedef *G)
 {
-    osDelay(100);
-
-    DM_Enable_Motor(&hfdcan1, G->DM_Motor.Data.id, Mit_mode, 10u);
+    for(int i = 0; i < 5; i++)
+    {
+        DM_Enable_Motor(&hfdcan1, G->DM_Motor.Data.id, Mit_mode, 10u);
+    }
+    
+	osDelay(100);
 
     /*初始化 4 个 PID: 位置环 + 速度环*/
-    fp32 yaw_pos[3] = {1200.0f, 0.1f, 0.0f};
-    fp32 yaw_spd[3] = {160.0f, 0.0f, 0.0f};
-    fp32 pit_pos[3] = {8.0f, 0.1f, 0.0f};
-    fp32 pit_spd[3] = {1.5f, 0.0f, 0.0f};
+    fp32 yaw_pos[3] = {1000.0f, 0.0f, 0.0f};
+    fp32 yaw_spd[3] = {30.0f, 0.0f, 0.0f};
+    fp32 pit_pos[3] = {20.0f, 0.1f, 0.0f};
+    fp32 pit_spd[3] = {0.6f, 0.0f, 0.0f};
 
     PID_init(&G->Yaw_Pos_PID,   PID_POSITION, yaw_pos, YAW_POS_MAX_OUT,   YAW_POS_MAX_IOUT);
     PID_init(&G->Yaw_Spd_PID,   PID_POSITION, yaw_spd, YAW_SPD_MAX_OUT,   YAW_SPD_MAX_IOUT);
@@ -136,7 +137,7 @@ void Gimbal_RC_Ctrl(Gimbal_Info_Typedef *G, Remote_Info_Typedef *rc)
     G->pitch_target = float_constrain(G->pitch_target, PITCH_POS_MIN, PITCH_POS_MAX);
 }
 
-/*双环PID → MIT转矩输出*/
+/*双环PID → pit使用MIT转矩输出，yaw使用电流输出*/
 static void Gimbal_Motor_Output(Gimbal_Info_Typedef *G, Remote_Info_Typedef *rc)
 {
     if(G->init_flag == 0)
@@ -161,7 +162,7 @@ static void Gimbal_Motor_Output(Gimbal_Info_Typedef *G, Remote_Info_Typedef *rc)
 
         /*内环*/
         G->yaw_torq = PID_Calc(&G->Yaw_Spd_PID,
-                            G->DJI_Motor.Data.Velocity, yaw_spd_cmd);
+                            INS.Gyro[2], yaw_spd_cmd);
 
         /*pit外环*/
         float pit_spd_cmd = PID_Calc(&G->Pitch_Pos_PID,
@@ -182,7 +183,7 @@ static void Gimbal_Motor_Output(Gimbal_Info_Typedef *G, Remote_Info_Typedef *rc)
                     0, 0, 0, 0};
     canx_send_data(&hfdcan2, Gimbal_6020_Motor_Yaw_TXID, data, 8);
     /*MIT模式: 只发转矩*/
-    DM_Motor_Ctrl(&hfdcan1, &G->DM_Motor, 0.0f, 0.0f, 0.0f, 0.0f, G->pitch_torq, 0);
+//    DM_Motor_Ctrl(&hfdcan1, &G->DM_Motor, 0.0f, 0.0f, 0.0f, 0.0f, G->pitch_torq, 0);
 //    G->pitch_torq = Gravity_compensation(INS.Pitch,Gimbal.DM_Motor.Data.vel);
 //    DM_Motor_Ctrl(&hfdcan1, &G->DM_Motor, 0.0f, 0.0f, 0.0f, 0.0f, G->pitch_torq, 0);
     

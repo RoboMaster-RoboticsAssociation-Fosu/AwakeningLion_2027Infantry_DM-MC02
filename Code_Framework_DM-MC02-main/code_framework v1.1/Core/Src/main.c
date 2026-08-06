@@ -109,6 +109,7 @@ int main(void)
   MX_UART5_Init();
   MX_USART2_UART_Init();
   MX_USART10_UART_Init();
+  MX_TIM1_Init();
   /* USER CODE BEGIN 2 */
   MX_USB_DEVICE_Init();
   DWT_Init(480);
@@ -116,6 +117,11 @@ int main(void)
   BSP_USART_Init();
   PS2_Init();
   Vofa_Init();
+  if (!C615Simple_Init())
+  {
+	Error_Handler();
+  }
+
   /* ϵͳ�ӳ����� */
 //  HAL_Delay(SYS_DELAY_START_TIME);
   /* BMI088��ʼ�� */

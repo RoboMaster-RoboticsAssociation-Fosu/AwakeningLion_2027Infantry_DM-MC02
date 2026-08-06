@@ -4,8 +4,8 @@
 #include "bsp_vofa.h"
 
 /* 拨盘: 发射用pid */
-fp32 feeder_pos_pid[3]  = {600.0f, 0.1f, 0.0f};
-fp32 feeder_spd_pid[3]  = {10.0f, 0.0f, 0.0f};
+fp32 feeder_pos_pid[3]  = {280.0f, 0.0f, 0.0f};
+fp32 feeder_spd_pid[3]  = {11.0f, 0.001f, 0.0f};
 /* 拨盘: 补弹用pid 纯速度环 */
 fp32 feeder_feed_pid[3] = {1.0f,  0.0f,  0.0f};
 
@@ -54,7 +54,7 @@ void shoot_task(void)
         Shoot_RC_Ctrl(&Shoot, &remote_ctrl);    //遥控器,状态切换
         Shoot_State_Machine(&Shoot);            //状态机
         Shoot_Motor_Output(&Shoot);         
-//        Vofa_Send();
+        Vofa_Send();
         osDelay(SHOOT_TASK_PERIOD_MS);
     }
 }
@@ -123,7 +123,7 @@ void Shoot_RC_Ctrl(Shoot_Info_Typedef *S, Remote_Info_Typedef *rc)
         {
             if(S->state == SHOOT_PREPARE)
             {
-                S->state = SHOOT_FIRE;
+                S->state = SHOOT_CONTINUE_FIRE;
                 S->last_sw_state = sw; 
                 S->up_cnt = SHOOT_SW_DEBOUNCE_CNT;
             }
@@ -165,7 +165,8 @@ void Shoot_State_Machine(Shoot_Info_Typedef *S)
             S->Feeder_PID.error[0] = S->Feeder_PID.error[1] = S->Feeder_PID.error[2] = 0.0f;
             S->Feeder_PID.Dbuf[0]  = S->Feeder_PID.Dbuf[1] = S->Feeder_PID.Dbuf[2] = 0.0f;
             
-            S->fire_phase = 0;
+            C615Simple_Stop(C615_SIMPLE_RIGHT);
+
             break;
 
         /*PREPARE: 摩擦轮PID + 拨盘补弹+位置保持*/
@@ -192,19 +193,31 @@ void Shoot_State_Machine(Shoot_Info_Typedef *S)
                 float out = PID_Calc(&S->Speed_PID[i], rpm, tgt);
                 S->Motor[i].Data.SET_Current = (int16_t)out;
             }
+
+            C615Simple_SetPercent(C615_SIMPLE_RIGHT, 30u);
+
             break;
         }							
 				
-        case SHOOT_FIRE:
+        case SHOOT_CONTINUE_FIRE:
         {
             S->feeder_angle_start = S->Motor[SHOOT_FEEDER_ID].Data.Angle;
+            
             if(S->fire_phase == 0)
             {
+                S->time_ms = DWT_GetTimeline_us() / 1000;
                 S->feeder_target_angle = S->feeder_angle_start + FEEDER_FIRE_ANGLE;
                 S->Feeder_Speed_PID.Iout = 0.0f;
+                S->Feeder_Pos_PID.Iout = 0.0f;
                 S->fire_phase = 1;
             }
-            S->fire_phase++;
+            else if((DWT_GetTimeline_us() / 1000) - S->time_ms > SHOOT_FIRE_INTERVAL_MS)
+            {
+                S->time_ms = DWT_GetTimeline_us() / 1000;
+                S->feeder_target_angle += FEEDER_FIRE_ANGLE;
+                S->fire_phase = 1;
+            }
+            
 
             /*拨盘pid计算*/
             float target_speed = PID_Calc(&S->Feeder_Pos_PID, S->feeder_angle_start, S->feeder_target_angle);
@@ -229,13 +242,8 @@ void Shoot_State_Machine(Shoot_Info_Typedef *S)
                 S->Motor[i].Data.SET_Current = (int16_t)out;
             }
 
-            /* 到位或超时 , 进入下一次发弹 */
-            if (S->feeder_angle_start >= S->feeder_target_angle || S->fire_phase >= FEEDER_FIRE_MAX_CYCLES)
-            {							  
-				S->Feeder_Pos_PID.Iout = 0.0f;
-				S->Feeder_Speed_PID.Iout = 0.0f;
-				S->fire_phase = 0;							
-			}
+            C615Simple_SetPercent(C615_SIMPLE_RIGHT, 30u);
+
             break;
         }
 
@@ -255,7 +263,7 @@ void Shoot_Motor_Output(Shoot_Info_Typedef *S)
     /*帧1 控制拨盘 FDCAN2 0x200*/
     uint8_t data_feeder[8] = {(uint8_t)(S->Motor[SHOOT_FEEDER_ID].Data.SET_Current >> 8), 
                             (uint8_t)(S->Motor[SHOOT_FEEDER_ID].Data.SET_Current & 0xFF), 
-                            0, 0, 0, 0, 0, 0};                        
+                            0, 0, 0, 0, 0, 0};                           
     canx_send_data(&hfdcan2, Shoot_Motor_FEEDER_TxID, data_feeder, 8);
 
     /* 帧2 控制摩擦轮 FDCAN1 0x200*/
@@ -265,5 +273,5 @@ void Shoot_Motor_Output(Shoot_Info_Typedef *S)
     data[2] = (uint8_t)(S->Motor[SHOOT_FIR2_ID].Data.SET_Current >> 8);
     data[3] = (uint8_t)(S->Motor[SHOOT_FIR2_ID].Data.SET_Current & 0xFF);
     data[4] = 0;data[5] = 0;data[6] = 0; data[7] = 0; 
-    canx_send_data(&hfdcan1, Shoot_Motor_FIR_TxID, data, 8);
+//    canx_send_data(&hfdcan1, Shoot_Motor_FIR_TxID, data, 8);
 }

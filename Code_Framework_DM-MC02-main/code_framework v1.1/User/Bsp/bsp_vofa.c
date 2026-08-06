@@ -24,9 +24,9 @@ void Vofa_Send()
 	if (huart10.gState != HAL_UART_STATE_READY)
         return;  // 发送失败则跳过
 	
-	vofa_data[0] = Gimbal.pitch_torq; 
-	vofa_data[1] = INS.Pitch;
-	vofa_data[2] = 0; 
+	vofa_data[0] = INS.YawTotalAngle; 
+	vofa_data[1] = Gimbal.yaw_target;
+	vofa_data[2] = Gimbal.DJI_Motor.Data.SET_Current; 
 	vofa_data[3] = 0;
 	vofa_data[4] = 0;
 	vofa_data[5] = 0;
