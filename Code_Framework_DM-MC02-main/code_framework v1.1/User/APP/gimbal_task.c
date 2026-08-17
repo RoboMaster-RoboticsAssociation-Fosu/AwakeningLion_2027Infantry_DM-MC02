@@ -64,7 +64,7 @@ void gimbal_task(void)
 //		}
 ////拟合重力补偿用
 
-//  		Vofa_Send();
+  		Vofa_Send();
         osDelay(GIMBAL_TASK_PERIOD_MS);
     }
 }
@@ -80,10 +80,15 @@ void Gimbal_Init(Gimbal_Info_Typedef *G)
 	osDelay(100);
 
     /*初始化 4 个 PID: 位置环 + 速度环*/
-    fp32 yaw_pos[3] = {1000.0f, 0.0f, 0.0f};
-    fp32 yaw_spd[3] = {30.0f, 0.0f, 0.0f};
-    fp32 pit_pos[3] = {20.0f, 0.1f, 0.0f};
-    fp32 pit_spd[3] = {0.6f, 0.0f, 0.0f};
+    fp32 yaw_pos[3] = {25.0f, 0.01f, 0.0f};
+    fp32 yaw_spd[3] = {6000.0f, 0.0f, 0.0f};
+
+    /*yaw编码器控pid*/
+//    fp32 yaw_pos[3] = {90.0f, 0.0f, 0.0f};
+//    fp32 yaw_spd[3] = {30.0f, 0.0f, 0.0f};
+
+    fp32 pit_pos[3] = {25.0f, 0.0f, 0.0f};
+    fp32 pit_spd[3] = {0.8f, 0.0f, 0.0f};
 
     PID_init(&G->Yaw_Pos_PID,   PID_POSITION, yaw_pos, YAW_POS_MAX_OUT,   YAW_POS_MAX_IOUT);
     PID_init(&G->Yaw_Spd_PID,   PID_POSITION, yaw_spd, YAW_SPD_MAX_OUT,   YAW_SPD_MAX_IOUT);
@@ -103,6 +108,7 @@ void Gimbal_RC_Ctrl(Gimbal_Info_Typedef *G, Remote_Info_Typedef *rc)
 {
     /*遥控器丢失或遥控器左拨杆未在打上，不映射遥控器值*/
     Remote_Offline_Detect(rc);
+
     if (rc->rc_lost)
     {
        return; 
@@ -126,19 +132,16 @@ void Gimbal_RC_Ctrl(Gimbal_Info_Typedef *G, Remote_Info_Typedef *rc)
 
     float yaw_rate   = yaw_in   * GIMBAL_YAW_SENSITIVITY;
     float pitch_rate = pitch_in * GIMBAL_PITCH_SENSITIVITY;
-    float dt = (float)GIMBAL_TASK_PERIOD_MS * 0.001f;
 
     /* YAW: 目标连续累加, 反馈用 INS.YawTotalAngle, 永不跳变 */
-    G->yaw_target -= yaw_rate * dt;
+    G->yaw_target -= yaw_rate;
 
-    if (G->pitch_target < PITCH_POS_MIN || G->pitch_target > PITCH_POS_MAX)
-        G->pitch_target = G->DM_Motor.Data.pos;
-    G->pitch_target += pitch_rate * dt;
+    G->pitch_target += pitch_rate;
     G->pitch_target = float_constrain(G->pitch_target, PITCH_POS_MIN, PITCH_POS_MAX);
 }
 
 /*双环PID → pit使用MIT转矩输出，yaw使用电流输出*/
-static void Gimbal_Motor_Output(Gimbal_Info_Typedef *G, Remote_Info_Typedef *rc)
+void Gimbal_Motor_Output(Gimbal_Info_Typedef *G, Remote_Info_Typedef *rc)
 {
     if(G->init_flag == 0)
     {
@@ -152,17 +155,31 @@ static void Gimbal_Motor_Output(Gimbal_Info_Typedef *G, Remote_Info_Typedef *rc)
         G->pitch_torq = 0.0f;
         G->pitch_target = 0.0f;
 		G->yaw_target = INS.YawTotalAngle;
+        /*编码器控yaw解除注释，并把上一行注释*/
+//        G->yaw_target = G->DJI_Motor.Data.Angle;
     }
     else
     {
         /*yaw外环*/
-        float yaw_spd_cmd = -PID_Calc(&G->Yaw_Pos_PID,
+        float yaw_spd_cmd = PID_Calc(&G->Yaw_Pos_PID,
                                       INS.YawTotalAngle,
                                       G->yaw_target);
 
         /*内环*/
         G->yaw_torq = PID_Calc(&G->Yaw_Spd_PID,
                             INS.Gyro[2], yaw_spd_cmd);
+
+        /*yaw编码器控pid计算*/
+//        /*yaw外环*/
+//        float yaw_spd_cmd = PID_Calc(&G->Yaw_Pos_PID,
+//                                      G->DJI_Motor.Data.Angle,
+//                                      G->yaw_target);
+
+//        /*内环*/
+//        G->yaw_torq = PID_Calc(&G->Yaw_Spd_PID,
+//                            G->DJI_Motor.Data.Velocity, yaw_spd_cmd);
+
+
 
         /*pit外环*/
         float pit_spd_cmd = PID_Calc(&G->Pitch_Pos_PID,
@@ -175,15 +192,15 @@ static void Gimbal_Motor_Output(Gimbal_Info_Typedef *G, Remote_Info_Typedef *rc)
 
     }
 
-    /*电流控制*/
-    G->DJI_Motor.Data.SET_Current = G->yaw_torq;
+    /*电流控制,编码器控注意不需要取反*/
+    G->DJI_Motor.Data.SET_Current = -G->yaw_torq;
     uint8_t data[8] = {0, 0, 
                     (uint8_t)(G->DJI_Motor.Data.SET_Current >> 8), 
-                    (uint8_t)(G->DJI_Motor.Data.SET_Current & 0xFF), 
+                    (uint8_t)(G->DJI_Motor.Data.SET_Current), 
                     0, 0, 0, 0};
     canx_send_data(&hfdcan2, Gimbal_6020_Motor_Yaw_TXID, data, 8);
     /*MIT模式: 只发转矩*/
-//    DM_Motor_Ctrl(&hfdcan1, &G->DM_Motor, 0.0f, 0.0f, 0.0f, 0.0f, G->pitch_torq, 0);
+    DM_Motor_Ctrl(&hfdcan1, &G->DM_Motor, 0.0f, 0.0f, 0.0f, 0.0f, G->pitch_torq, 0);
 //    G->pitch_torq = Gravity_compensation(INS.Pitch,Gimbal.DM_Motor.Data.vel);
 //    DM_Motor_Ctrl(&hfdcan1, &G->DM_Motor, 0.0f, 0.0f, 0.0f, 0.0f, G->pitch_torq, 0);
     

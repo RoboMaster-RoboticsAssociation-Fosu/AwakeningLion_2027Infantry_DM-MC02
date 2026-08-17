@@ -72,6 +72,7 @@
 "ctrlboard-h7_imu\ps2_task.o"
 "ctrlboard-h7_imu\gimbal_task.o"
 "ctrlboard-h7_imu\shoot_task.o"
+"ctrlboard-h7_imu\pc_task.o"
 "ctrlboard-h7_imu\bsp_dwt.o"
 "ctrlboard-h7_imu\bsp_pwm.o"
 "ctrlboard-h7_imu\bsp_uart.o"

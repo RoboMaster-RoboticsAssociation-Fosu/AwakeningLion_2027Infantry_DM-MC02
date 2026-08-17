@@ -20,7 +20,7 @@
 #include "stdbool.h"
 
 /* Defines ------------------------------------------------------------------ */
-#define PC_RxHEAD						0xAA		/* 上位机接收帧头 */
+#define PC_RxHEAD						0xA0		/* 上位机接收帧头 */
 #define PC_RX_DATA_LEN					16u			/* 接收数据长度 */
 // #define PC_TX_BUF_LEN								/* 发送数据长度(待定义) */
 
@@ -46,27 +46,51 @@ typedef struct {
  * @brief 上位机信息结构体
  */
 typedef struct {
-    uint8_t HEAD;				/* 帧头 */
-    uint8_t Data_Len;			/* 数据长度 */
-    uint8_t Checksum;			/* 校验和 */
-    PC_turn_Typedef  Vx;		/* X方向速度 */
-    PC_turn_Typedef  Vy;		/* Y方向速度 */
-    PC_turn_Typedef  Vz;		/* Z方向速度 */
-    uint8_t Reserved[4];		/* 保留字节 */
-    bool pc_lost;				/* 上位机丢失标志 */
-	bool pc_active;				/* 上位机活动标志 */
-	uint8_t online_cnt;			/* 在线计数 */
-} PC_Info_Typedef;
+    uint8_t SOF;				    //帧头
+    uint16_t data_length;		    //数据长度
+    uint8_t seq;			        //校验和
+    uint8_t CRC8;                   //帧头crc校验
+    uint16_t cmd_id;                //命令ID
+
+    float yaw;                      //视觉解算出的、需要云台转动到的偏航角
+    float pitch;                    //视觉解算出的、需要云台转动到的俯仰角
+    uint8_t shoot;                  //发射指令
+
+    uint16_t crc16;                 //帧尾crc校验
+
+    bool pc_lost;				    //上位机丢失标志
+	bool pc_active;				    //上位机活动标志
+	uint8_t online_cnt;			    //在线计数
+} PC_Info_RX_Typedef;
+
+typedef struct {
+    uint8_t SOF;				    //帧头
+    uint16_t data_length;		    //数据长度
+    uint8_t seq;			        //校验和
+    uint8_t CRC8;                   //帧头crc校验
+    uint16_t cmd_id;                //命令ID
+
+    float roll;                     // 云台滚转角
+    float yaw;                      // 云台的偏航角
+    float pitch;                    // 云台的俯仰角
+    float bullet_speed;             // 当前弹丸的初速度
+    float heat;                     // 发射机构当前的热量值
+    uint8_t enemy_color;            // 敌方颜色
+    uint8_t mode;                   // 系统模式
+
+    uint16_t crc16;                 //帧尾crc校验
+} PC_Info_TX_Typedef;
 
 /* Externs ------------------------------------------------------------------ */
 extern uint8_t buff[19];
-extern PC_Info_Typedef PC_RxInfo;
+extern PC_Info_RX_Typedef PC_RxInfo;
+extern PC_Info_TX_Typedef PC_TxInfo;
 extern uint8_t PC_MultiRx_Buf[PC_RX_DATA_LEN];
 
 /* Functions ---------------------------------------------------------------- */
-void PC_Info_Update(uint8_t *buff,PC_Info_Typedef *data);
+void PC_Info_Update(uint8_t *buff,PC_Info_RX_Typedef *data);
 void PC_Info_Upload(void);
-void PC_Offline_Detect(PC_Info_Typedef *PC_Info);
+void PC_Offline_Detect(PC_Info_RX_Typedef *PC_Info);
 
 /* -------------------------------------------------------------------------- */
 #endif /* __PC_COMM_H */

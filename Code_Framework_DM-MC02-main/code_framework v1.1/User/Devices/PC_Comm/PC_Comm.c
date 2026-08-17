@@ -14,14 +14,16 @@
 /* Includes ---------------------------------------------------------------- */
 #include "PC_Comm.h"
 #include <string.h>
+#include <CRC.h>
 
 /* Defines ----------------------------------------------------------------- */
 
 /* Global variable --------------------------------------------------------- */
-PC_Info_Typedef PC_RxInfo = {
+PC_Info_RX_Typedef PC_RxInfo = {
     .online_cnt = 0xFAU,
     .pc_lost = true,
 };
+PC_Info_TX_Typedef PC_TxInfo;
 
 __attribute__((section (".AXI_SRAM"))) uint8_t PC_MultiRx_Buf[PC_RX_DATA_LEN];
 
@@ -35,25 +37,40 @@ __attribute__((section (".AXI_SRAM"))) uint8_t PC_MultiRx_Buf[PC_RX_DATA_LEN];
  * @return	无
  * @note	无
  */
-void PC_Info_Update(uint8_t *buff,PC_Info_Typedef *PC_Info)
+void PC_Info_Update(uint8_t *buff,PC_Info_RX_Typedef *PC_Info)
 {
-	PC_Info->HEAD = buff[0];
-	if(PC_Info->HEAD == PC_RxHEAD)
+	PC_Info->SOF = buff[0];
+	if(PC_Info->SOF == PC_RxHEAD)
 	{
-		PC_Info->Data_Len = buff[1];
-        if (PC_Info->Data_Len == PC_RX_DATA_LEN)
-        {
-            PC_Info->Vx.uval = buff[2]  | buff[3] << 8 | buff[4] << 16 | buff[5] << 24;
-            PC_Info->Vy.uval = buff[6]  | buff[7] << 8 | buff[8] << 16 | buff[9] << 24;
-            PC_Info->Vz.uval = buff[10] | buff[11] << 8 | buff[12] << 16 | buff[13] << 24;
-			PC_Info->Reserved[0] = buff[14];
-            PC_Info->Reserved[1] = buff[15];
-            PC_Info->Reserved[2] = buff[16];
-            PC_Info->Reserved[3] = buff[17];
-	 		PC_Info->Checksum = buff[18];
+		PC_Info->data_length = buff[1] | buff[2] << 8;
+        PC_Info->seq = buff[3];
+        PC_Info->CRC8 = buff[4];
+//        if (Verify_CRC8_Check_Sum(buff, 5))
+//        {
+            PC_Info->cmd_id = buff[5] | buff[6] << 8;
+            PC_Info->yaw = buff[7] | buff[8] << 8 | buff[9] << 16 | buff[10] << 24;
+            PC_Info->pitch = buff[11] | buff[12] << 8 | buff[13] << 16 | buff[14] << 24;
+            PC_Info->shoot = buff[15];
+            PC_Info->crc16 = buff[16] | buff[17] << 8;
+
+//            if(!Verify_CRC16_Check_Sum(buff, 18))
+//            {
+//                PC_Info->cmd_id = 0;
+//                PC_Info->yaw = 0;
+//                PC_Info->pitch = 0;
+//                PC_Info->shoot = 0;
+//                return;
+//            }
+
             PC_Info->pc_lost = false;
-            PC_Info->online_cnt = 0xFAU;
-        }
+            PC_Info->online_cnt = 0xFAu;
+//        }
+//        else
+//        {
+//            PC_Info->SOF = 0;
+//            PC_Info->data_length = 0;
+//            PC_Info->seq = 0;
+//        }
     }
 }
 
@@ -74,11 +91,11 @@ void PC_Info_Upload()
  * @return	无
  * @note	在线计数值低于阈值时判定为离线
  */
-void PC_Offline_Detect(PC_Info_Typedef *PC_Info)
+void PC_Offline_Detect(PC_Info_RX_Typedef *PC_Info)
 {
     if(PC_Info->online_cnt <= 0x32U)
     {
-        memset(PC_Info,0,sizeof(PC_Info_Typedef));
+        memset(PC_Info,0,sizeof(PC_Info_RX_Typedef));
         PC_Info->pc_lost = true;
     }
     else if(PC_Info->online_cnt > 0)

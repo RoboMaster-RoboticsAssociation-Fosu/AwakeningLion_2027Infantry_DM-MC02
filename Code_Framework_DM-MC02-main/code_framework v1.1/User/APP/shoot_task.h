@@ -9,7 +9,8 @@
 #include "Remote_Control.h"
 #include "c615_simple.h"
 
-#define SHOOT_FIRE_INTERVAL_MS    40   //发弹间隔时间(ms), 连发时两发间最小间隔
+#define SHOOT_CONTINUE_FIRE_INTERVAL_MS     50      //发弹间隔时间(ms), 连发时两发间最小间隔
+#define SHOOT_FIRE_INTERVAL_MS              1000    //发弹间隔时间(ms), 单发时两发间最小间隔
 
 /*电机索引*/
 #define SHOOT_FIR1_ID      0        //左摩擦轮
@@ -28,8 +29,9 @@
 #define FIR2_RPM_DEFAULT         3000        //右摩擦轮目标转速(RPM)
 
 /*拨盘参数*/
-#define FEEDER_FIRE_ANGLE       45.0f       //单发转动角度(°)
-#define FEEDER_FIRE_TIMEOUT_MS  500         //超时保护 (ms), 防止堵转
+#define FEEDER_FIRE_ANGLE           -30.0f          //单发转动角度(°)
+#define FEEDER_JAM_RELEASE_ANGLE    -15.0f          //卡弹回转角度(°)
+#define FEEDER_FIRE_TIMEOUT_MS      500             //超时保护 (ms), 防止堵转
 
 /*使用数组初始化PID，以下宏定义中KP,KI,KD项暂未使用*/
 /*PID 参数: 摩擦轮速度环*/
@@ -44,7 +46,7 @@
 #define FEEDER_POS_KP           20.0f
 #define FEEDER_POS_KI           0.01f
 #define FEEDER_POS_KD           0.0f
-#define FEEDER_CASCADE_MAX_SPD  8000.0f     //位置环最大输出转速(RPM)
+#define FEEDER_CASCADE_MAX_SPD  9000.0f     //位置环最大输出转速(RPM)
 #define FEEDER_CASCADE_MAX_IOUT 2000.0f     //积分上限 
 
 /*使用数组初始化PID，以下宏定义中KP,KI,KD项暂未使用*/
@@ -52,7 +54,7 @@
 #define FEEDER_SPD_KP            7.0f
 #define FEEDER_SPD_KI            0.15f
 #define FEEDER_SPD_KD            0.5f
-#define FEEDER_SPD_MAX_OUT       8500.0f   //输出上限
+#define FEEDER_SPD_MAX_OUT       9000.0f   //输出上限
 #define FEEDER_SPD_MAX_IOUT      2000.0f    //积分上限 
 
 /*使用数组初始化PID，以下宏定义中KP,KI,KD项暂未使用*/
@@ -61,7 +63,7 @@
 #define FEEDER_KI               0.1f
 #define FEEDER_KD               0.0f
 
-#define FEEDER_SUPP_RPM          1500.0f     //匀速补弹目标速度
+#define FEEDER_SUPP_RPM          -1500.0f     //匀速补弹目标速度
 
 /*遥控器通道映射*/
 #define SHOOT_FIRE_SW           1           //s[1] = 右开关: UP=1, MID=3, DOWN=2
@@ -71,7 +73,7 @@
 #define FEEDER_FIRE_MAX_CYCLES  50          //拨盘超时阈值
 
 /*任务周期*/
-#define SHOOT_TASK_PERIOD_MS    4          //控制周期 ms
+#define SHOOT_TASK_PERIOD_MS    3          //控制周期 ms
 
 /*发射状态枚举*/
 typedef enum
@@ -86,21 +88,29 @@ typedef enum
 typedef struct
 {
     DJI_Motor_Info_Typedef  Motor[3];           
-    PidTypedef              Speed_PID[2];           //摩擦轮速度 PID
-    PidTypedef              Feeder_Pos_PID;         //拨盘位置 PID
-    PidTypedef              Feeder_Speed_PID;       //拨盘速度 PID
-    PidTypedef              Feeder_PID;             //拨盘补弹速度 PID
-    Shoot_State_e           state;                  //当前状态机状态
-    float                   target_fir_rpm[2];      //目标摩擦轮转速 左0右1 (RPM) 
-    float                   feeder_target_angle;    //拨盘目标角度
-    float                   feeder_angle_start;     //拨盘起始角度
-    uint8_t                 init_flag;              //初始化完成标志
-    uint8_t                 last_sw_state;          //上一次 s[1] 状态
-    uint8_t                 fire_phase;             //0=等待进入FIRE, 1=FIRE执行中
-    uint8_t                 up_cnt;                 //UP去抖计数器
-    uint8_t                 mid_cnt;                //MID去抖计数器
-    uint8_t                 down_cnt;               //DOWN去抖计数器
-    uint64_t                time_ms;                //获取dwt时间，用于发弹间隔 （ms）
+    PidTypedef              Speed_PID[2];               //摩擦轮速度 PID
+    PidTypedef              Feeder_Pos_PID;             //拨盘位置 PID
+    PidTypedef              Feeder_Speed_PID;           //拨盘速度 PID
+    PidTypedef              Feeder_PID;                 //拨盘补弹速度 PID
+    Shoot_State_e           state;                      //当前状态机状态
+    float                   target_fir_rpm[2];          //目标摩擦轮转速 左0右1 (RPM) 
+    float                   feeder_target_angle;        //拨盘目标角度
+    float                   feeder_angle_start;         //拨盘起始角度
+    float                   last_feeder_angle_start;    //拨盘上一次角度
+    uint8_t                 init_flag;                  //初始化完成标志
+    uint8_t                 last_sw_state;              //上一次 s[1] 状态
+    uint8_t                 fire_phase;                 //0=等待进入FIRE, 1=FIRE执行中
+    uint8_t                 up_cnt;                     //UP去抖计数器
+    uint8_t                 mid_cnt;                    //MID去抖计数器
+    uint8_t                 down_cnt;                   //DOWN去抖计数器
+    uint8_t                 jam_flag;                   //卡弹标志位
+    uint8_t                 pre_feed_flag;              //预卡弹标志位
+    uint8_t                 flag;                       //用于回退时单次只回退10度的标志位
+    uint8_t                 cut;                        //回转堵转计数
+    uint64_t                time_ms;                    //获取dwt时间，用于发弹间隔 （ms）
+    uint64_t                pre_feed_time_ms;           //预卡弹时间戳
+    uint64_t                last_shoot_fire_time_ms;    //上一次单发时间戳
+    
 } Shoot_Info_Typedef;
 
 extern Shoot_Info_Typedef Shoot;

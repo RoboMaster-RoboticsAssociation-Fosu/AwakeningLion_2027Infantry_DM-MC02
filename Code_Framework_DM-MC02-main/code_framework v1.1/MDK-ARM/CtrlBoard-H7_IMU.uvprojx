@@ -1929,6 +1929,11 @@
               <FileType>1</FileType>
               <FilePath>..\User\APP\shoot_task.c</FilePath>
             </File>
+            <File>
+              <FileName>pc_task.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\User\APP\pc_task.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>

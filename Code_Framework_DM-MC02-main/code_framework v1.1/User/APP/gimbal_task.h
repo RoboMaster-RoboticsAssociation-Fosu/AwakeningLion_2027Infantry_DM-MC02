@@ -33,12 +33,13 @@
 #define GIMBAL_ENABLE_SW        0       //左拨杆
 
 /*遥控器灵敏度*/
-#define GIMBAL_YAW_SENSITIVITY   0.006f //yaw灵敏度
-#define GIMBAL_PITCH_SENSITIVITY 0.003f //pit灵敏度
+#define GIMBAL_YAW_SENSITIVITY   0.000025f //yaw灵敏度
+//#define GIMBAL_YAW_SENSITIVITY   0.0003f //yaw编码器控灵敏度
+#define GIMBAL_PITCH_SENSITIVITY 0.000007f //pit灵敏度
 #define GIMBAL_RC_DEADZONE       10     //摇杆死区，Remote_Control中也有死区，后续测试是否需要
 
 /*PITCH 机械限位*/
-#define PITCH_POS_MAX            0.44f //pit最高机械角
+#define PITCH_POS_MAX            0.65f //pit最高机械角
 #define PITCH_POS_MIN            -0.44f //pit最低机械角
 
 /*任务周期*/
@@ -56,7 +57,7 @@
 #define YAW_SPD_KP               1.0f
 #define YAW_SPD_KI               0.0f
 #define YAW_SPD_KD               0.0f
-#define YAW_SPD_MAX_OUT          13384.0f   //最大输出=电流 A
+#define YAW_SPD_MAX_OUT          16384.0f   //最大输出=电流 A
 #define YAW_SPD_MAX_IOUT         2000.0f
 
 /*PID 参数: PITCH 位置环*/
@@ -94,7 +95,7 @@ extern Gimbal_Info_Typedef Gimbal;
 void gimbal_task(void);
 void Gimbal_Init(Gimbal_Info_Typedef *Gimbal);
 void Gimbal_RC_Ctrl(Gimbal_Info_Typedef *Gimbal, Remote_Info_Typedef *rc);
-static void Gimbal_Motor_Output(Gimbal_Info_Typedef *G, Remote_Info_Typedef *rc);
+void Gimbal_Motor_Output(Gimbal_Info_Typedef *G, Remote_Info_Typedef *rc);
 float Gravity_compensation(float angle,float w);
 
 #endif

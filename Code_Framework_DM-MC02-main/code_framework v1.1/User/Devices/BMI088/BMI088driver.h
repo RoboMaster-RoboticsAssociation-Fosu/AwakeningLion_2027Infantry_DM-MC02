@@ -57,13 +57,13 @@
 ?*/
 
 /* 零漂校准值 - 可手动修改 */
-#define GxOFFSET 						0.00561714312f
-#define GyOFFSET 						0.00108188484f
-#define GzOFFSET 						3.32896998e-05f
-#define AxOFFSET 						0.215843439f
-#define AyOFFSET 						-0.410339475f
+#define GxOFFSET 						0.00225771242f
+#define GyOFFSET 						0.000638089725f
+#define GzOFFSET 						0.00177069567f
+#define AxOFFSET 						0.129894599f
+#define AyOFFSET 						-0.194020435f
 #define AzOFFSET 						0.0f		// Z轴不减去零飘值,因为该零飘值含有重力加速度
-#define gNORM 						  9.84484291f
+#define gNORM 						  9.71809864f
 
 /* Enums -------------------------------------------------------------------- */
 /**

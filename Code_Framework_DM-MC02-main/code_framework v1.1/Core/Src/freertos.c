@@ -56,6 +56,7 @@ osThreadId CHASSIS_TASKHandle;
 osThreadId PS2_TASKHandle;
 osThreadId GIMBAL_TASKHandle;
 osThreadId SHOOT_TASKHandle;
+osThreadId PC_TASKHandle;
 
 /* Private function prototypes -----------------------------------------------*/
 /* USER CODE BEGIN FunctionPrototypes */
@@ -68,6 +69,7 @@ void CHASSIS_Task(void const * argument);
 void PS2_Task(void const * argument);
 void GIMBAL_Task(void const * argument);
 void SHOOT_Task(void const * argument);
+void PC_Task(void const * argument);
 
 extern void MX_USB_DEVICE_Init(void);
 void MX_FREERTOS_Init(void); /* (MISRA C 2004 rule 8.1) */
@@ -122,6 +124,10 @@ void MX_FREERTOS_Init(void) {
   /* definition and creation of SHOOT_TASK */
   osThreadDef(SHOOT_TASK, SHOOT_Task, osPriorityAboveNormal, 0, 512);
   SHOOT_TASKHandle = osThreadCreate(osThread(SHOOT_TASK), NULL);
+
+  /* definition and creation of PC_TASK */
+  osThreadDef(PC_TASK, PC_Task, osPriorityAboveNormal, 0, 512);
+  PC_TASKHandle = osThreadCreate(osThread(PC_TASK), NULL);
 
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
@@ -219,7 +225,7 @@ void GIMBAL_Task(void const * argument)
   for(;;)
   {
 	  gimbal_task();
-	osDelay(1);
+
   }
   /* USER CODE END GIMBAL_Task */
 }
@@ -238,9 +244,27 @@ void SHOOT_Task(void const * argument)
   for(;;)
   {
 	  shoot_task();
-    osDelay(1);
+
   }
   /* USER CODE END SHOOT_Task */
+}
+
+/* USER CODE BEGIN Header_PC_Task */
+/**
+* @brief Function implementing the PC_TASK thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_PC_Task */
+void PC_Task(void const * argument)
+{
+  /* USER CODE BEGIN PC_Task */
+  /* Infinite loop */
+  for(;;)
+  {
+    pc_task();
+  }
+  /* USER CODE END PC_Task */
 }
 
 /* Private application code --------------------------------------------------*/
