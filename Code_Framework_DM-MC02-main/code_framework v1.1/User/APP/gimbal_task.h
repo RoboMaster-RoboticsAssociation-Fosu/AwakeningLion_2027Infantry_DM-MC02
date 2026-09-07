@@ -77,8 +77,8 @@
 /*云台信息结构体*/
 typedef struct
 {
-    DM_Motor_Info_Typedef DM_Motor;
-    DJI_Motor_Info_Typedef DJI_Motor;
+    DM_Motor_Info_Typedef DM_Motor;         //yaw电机信息
+    DJI_Motor_Info_Typedef DJI_Motor;       //pitch电机信息
     PidTypedef            Yaw_Pos_PID;      //yaw位置环PID
     PidTypedef            Yaw_Spd_PID;      //yaw速度环PID
     PidTypedef            Pitch_Pos_PID;    //pit位置环PID

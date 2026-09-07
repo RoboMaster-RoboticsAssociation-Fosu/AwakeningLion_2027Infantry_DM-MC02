@@ -17,12 +17,15 @@
 
 /* Includes ----------------------------------------------------------------- */
 #include "cmsis_os.h"
+#include "ins_task.h"
+#include "bsp_usb.h"
 #include "stdbool.h"
 
 /* Defines ------------------------------------------------------------------ */
 #define PC_RxHEAD						0xA0		/* 上位机接收帧头 */
-#define PC_RX_DATA_LEN					16u			/* 接收数据长度 */
-// #define PC_TX_BUF_LEN								/* 发送数据长度(待定义) */
+#define PC_RX_DATA_LEN					9u			/* 接收数据长度 */
+#define PC_TX_BUF_LEN					22u			/* 发送数据长度(不包含帧头) */
+#define PC_TX_LEN					    31u	        /* 发送数据长度(包含帧头) */
 
 /* Enums -------------------------------------------------------------------- */
 
@@ -48,7 +51,7 @@ typedef struct {
 typedef struct {
     uint8_t SOF;				    //帧头
     uint16_t data_length;		    //数据长度
-    uint8_t seq;			        //校验和
+    uint8_t seq;			        //包序数
     uint8_t CRC8;                   //帧头crc校验
     uint16_t cmd_id;                //命令ID
 
@@ -66,7 +69,7 @@ typedef struct {
 typedef struct {
     uint8_t SOF;				    //帧头
     uint16_t data_length;		    //数据长度
-    uint8_t seq;			        //校验和
+    uint8_t seq;			        //包序数
     uint8_t CRC8;                   //帧头crc校验
     uint16_t cmd_id;                //命令ID
 
@@ -82,7 +85,7 @@ typedef struct {
 } PC_Info_TX_Typedef;
 
 /* Externs ------------------------------------------------------------------ */
-extern uint8_t buff[19];
+//extern uint8_t buff[19];
 extern PC_Info_RX_Typedef PC_RxInfo;
 extern PC_Info_TX_Typedef PC_TxInfo;
 extern uint8_t PC_MultiRx_Buf[PC_RX_DATA_LEN];
