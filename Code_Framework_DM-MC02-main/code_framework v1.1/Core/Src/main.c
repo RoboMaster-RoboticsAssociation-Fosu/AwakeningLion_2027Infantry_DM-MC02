@@ -37,6 +37,8 @@
 #include "bsp_can.h"
 #include "bsp_uart.h"
 #include "user_sys_config.h"
+#include "bsp_vofa.h"
+#include "c615_simple.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -115,7 +117,8 @@ int main(void)
   DWT_Init(480);
   /*���ڳ�ʼ�� */
   BSP_USART_Init();
-  PS2_Init();
+//  
+
   Vofa_Init();
   if (!C615Simple_Init())
   {

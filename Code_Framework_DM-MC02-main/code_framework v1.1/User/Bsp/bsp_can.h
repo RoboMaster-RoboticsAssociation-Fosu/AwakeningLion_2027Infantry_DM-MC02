@@ -35,6 +35,8 @@ void FDCAN1_Config(void);
 void FDCAN2_Config(void);
 void FDCAN3_Config(void);
 uint8_t canx_send_data(FDCAN_HandleTypeDef *hcan, uint16_t id, uint8_t *data, uint32_t len);
+uint8_t canx_send_ext_data(FDCAN_HandleTypeDef *hcan, uint32_t id, uint8_t *data, uint32_t len);
+
 
 /* -------------------------------------------------------------------------- */
 #endif /* _BSP_CAN_H */

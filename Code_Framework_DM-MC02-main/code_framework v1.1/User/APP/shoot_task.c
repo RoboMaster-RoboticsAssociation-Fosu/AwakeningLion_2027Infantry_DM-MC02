@@ -10,11 +10,11 @@ fp32 feeder_spd_pid[3]  = {12.0f, 0.1f, 0.0f};
 fp32 feeder_feed_pid[3] = {1.0f,  0.0f,  0.0f};
 
 /* 左右摩擦轮各自独立速度PID */
-fp32 fir1_pid[3] = {5.0f, 0.1f, 0.0f};
-fp32 fir2_pid[3] = {5.0f, 0.1f, 0.0f};
+fp32 fir1_pid[3] = {1.0f, 0.0f, 0.0f};
+fp32 fir2_pid[3] = {1.0f, 0.0f, 0.0f};
 
 /*改这个数组就能调转方向 0左1右*/
-static const uint8_t fir_reverse[2] = {1, 0};
+static const uint8_t fir_reverse[2] = {1, 1};
 
 
 Shoot_Info_Typedef Shoot = {
@@ -35,6 +35,10 @@ Shoot_Info_Typedef Shoot = {
         .ID_Set.TxIdentifier = Shoot_Motor_FEEDER_TxID,
         .ID_Set.RxIdentifier = Shoot_Motor_FEEDER_RxID,
         .Data.Initlized = false,
+    },
+    .FOC_2305_Motor = {
+        .ID_Set.Identifier = SHOOT_FIR1_2305_ID,
+        .SET_Cueernt = 0,
     },
     .state                  = SHOOT_STOP,
     .target_fir_rpm         = {FIR1_RPM_DEFAULT, FIR2_RPM_DEFAULT},
@@ -162,6 +166,7 @@ void Shoot_State_Machine(Shoot_Info_Typedef *S)
             {
                 S->Motor[i].Data.SET_Current = 0;
             }
+            S->FOC_2305_Motor.SET_Cueernt = 0;
             for (uint8_t i = 0; i < 2; i++)
             {
                 S->Speed_PID[i].Iout = S->Speed_PID[i].out = 0.0f;
@@ -196,7 +201,7 @@ void Shoot_State_Machine(Shoot_Info_Typedef *S)
             for (uint8_t i = 0; i < 2; i++)
             {
                 float tgt;
-                float rpm = (float)S->Motor[i].Data.Velocity;
+                float rpm = (float)S->FOC_2305_Motor.Status_Message1.RPM;
                 if(fir_reverse[i])
                 {
                     tgt = S->target_fir_rpm[i];
@@ -206,7 +211,7 @@ void Shoot_State_Machine(Shoot_Info_Typedef *S)
                     tgt = -S->target_fir_rpm[i];
                 }
                 float out = PID_Calc(&S->Speed_PID[i], rpm, tgt);
-                S->Motor[i].Data.SET_Current = (int16_t)out;
+                S->FOC_2305_Motor.SET_Cueernt = (int16_t)out;
             }
 
             C615Simple_SetPercent(C615_SIMPLE_RIGHT, 30u);
@@ -290,7 +295,7 @@ void Shoot_State_Machine(Shoot_Info_Typedef *S)
                     tgt = -S->target_fir_rpm[i];
                 }
                 float out = PID_Calc(&S->Speed_PID[i], rpm, tgt);
-                S->Motor[i].Data.SET_Current = (int16_t)out;
+                S->Motor[i].Data.SET_Current = (int32_t)out;
             }
 
             C615Simple_SetPercent(C615_SIMPLE_RIGHT, 30u);
@@ -353,9 +358,10 @@ void Shoot_Motor_Output(Shoot_Info_Typedef *S)
     }
 
     /*帧1 控制拨盘 FDCAN2 0x200*/
-    uint8_t data_feeder[8] = {(uint8_t)(S->Motor[SHOOT_FEEDER_ID].Data.SET_Current >> 8), 
+    uint8_t data_feeder[8] = {0, 0,
+                            (uint8_t)(S->Motor[SHOOT_FEEDER_ID].Data.SET_Current >> 8), 
                             (uint8_t)(S->Motor[SHOOT_FEEDER_ID].Data.SET_Current & 0xFF), 
-                            0, 0, 0, 0, 0, 0};                           
+                            0, 0, 0, 0,};                           
     canx_send_data(&hfdcan2, Shoot_Motor_FEEDER_TxID, data_feeder, 8);
 
     /* 帧2 控制摩擦轮 FDCAN1 0x200*/
@@ -366,4 +372,6 @@ void Shoot_Motor_Output(Shoot_Info_Typedef *S)
     data[3] = (uint8_t)(S->Motor[SHOOT_FIR2_ID].Data.SET_Current & 0xFF);
     data[4] = 0;data[5] = 0;data[6] = 0; data[7] = 0; 
 //    canx_send_data(&hfdcan1, Shoot_Motor_FIR_TxID, data, 8);
+
+	FOC_2305_Motor_Ctrl(&Shoot.FOC_2305_Motor, &hfdcan1, 4, CAN_PACKET_SET_CURRENT);
 }

@@ -8,38 +8,40 @@
 #include "pid.h"
 #include "Remote_Control.h"
 #include "c615_simple.h"
+#include "FOC_2305.h"
 
-#define SHOOT_CONTINUE_FIRE_INTERVAL_MS     50      //发弹间隔时间(ms), 连发时两发间最小间隔
+#define SHOOT_CONTINUE_FIRE_INTERVAL_MS     40      //发弹间隔时间(ms), 连发时两发间最小间隔
 #define SHOOT_FIRE_INTERVAL_MS              1000    //发弹间隔时间(ms), 单发时两发间最小间隔
 
 /*电机索引*/
-#define SHOOT_FIR1_ID      0        //左摩擦轮
-#define SHOOT_FIR2_ID      1        //右摩擦轮
-#define SHOOT_FEEDER_ID    2        //拨盘电机
+#define SHOOT_FIR1_ID           0        //左摩擦轮
+#define SHOOT_FIR2_ID           1        //右摩擦轮
+#define SHOOT_FEEDER_ID         2        //拨盘电机
+#define SHOOT_FIR1_2305_ID      1        //摩擦轮电机
 
 /*CAN 标识符*/
 #define Shoot_Motor_FIR_TxID        0x200   //摩擦轮can发送id(can1)
 #define Shoot_Motor_FEEDER_TxID     0x1FF   //拨盘can发送id(can2)
 #define Shoot_Motor_FIR1_RxID       0x201   //左摩擦轮反馈id(can1)
 #define Shoot_Motor_FIR2_RxID       0x202   //右摩擦轮反馈id(can1)
-#define Shoot_Motor_FEEDER_RxID     0x205   //拨盘电机反馈id(can2)
+#define Shoot_Motor_FEEDER_RxID     0x206   //拨盘电机反馈id(can2)
 
 /*摩擦轮转速*/
-#define FIR1_RPM_DEFAULT         3000        //左摩擦轮目标转速(RPM)
-#define FIR2_RPM_DEFAULT         3000        //右摩擦轮目标转速(RPM)
+#define FIR1_RPM_DEFAULT         20000        //左摩擦轮目标转速(RPM)
+#define FIR2_RPM_DEFAULT         20000        //右摩擦轮目标转速(RPM)
 
 /*拨盘参数*/
-#define FEEDER_FIRE_ANGLE           -30.0f          //单发转动角度(°)
-#define FEEDER_JAM_RELEASE_ANGLE    -15.0f          //卡弹回转角度(°)
-#define FEEDER_FIRE_TIMEOUT_MS      500             //超时保护 (ms), 防止堵转
+#define FEEDER_FIRE_ANGLE           45.0f          //单发转动角度(°)
+#define FEEDER_JAM_RELEASE_ANGLE    15.0f          //卡弹回转角度(°)
+#define FEEDER_FIRE_TIMEOUT_MS      500            //超时保护 (ms), 防止堵转
 
 /*使用数组初始化PID，以下宏定义中KP,KI,KD项暂未使用*/
 /*PID 参数: 摩擦轮速度环*/
 #define FIR_SPEED_KP            8.0f      
 #define FIR_SPEED_KI            0.3f      
 #define FIR_SPEED_KD            0.5f       
-#define FIR_PID_MAX_OUT         16384.0f    //输出上限
-#define FIR_PID_MAX_IOUT        2000.0f     //积分上限
+#define FIR_PID_MAX_OUT         2000.0f         //输出上限
+#define FIR_PID_MAX_IOUT        2000.0f         //积分上限
 
 /*使用数组初始化PID，以下宏定义中KP,KI,KD项暂未使用*/
 /*PID 参数: 拨盘位置环*/
@@ -63,7 +65,7 @@
 #define FEEDER_KI               0.1f
 #define FEEDER_KD               0.0f
 
-#define FEEDER_SUPP_RPM          -1500.0f     //匀速补弹目标速度
+#define FEEDER_SUPP_RPM          1500.0f     //匀速补弹目标速度
 
 /*遥控器通道映射*/
 #define SHOOT_FIRE_SW           1           //s[1] = 右开关: UP=1, MID=3, DOWN=2
@@ -87,7 +89,8 @@ typedef enum
 /* ── 发射机构信息结构体 ────────────────────────────────────────────────── */
 typedef struct
 {
-    DJI_Motor_Info_Typedef  Motor[3];           
+    DJI_Motor_Info_Typedef  Motor[3];
+    FOC_2305_Motor_Info_Typedef FOC_2305_Motor;
     PidTypedef              Speed_PID[2];               //摩擦轮速度 PID
     PidTypedef              Feeder_Pos_PID;             //拨盘位置 PID
     PidTypedef              Feeder_Speed_PID;           //拨盘速度 PID

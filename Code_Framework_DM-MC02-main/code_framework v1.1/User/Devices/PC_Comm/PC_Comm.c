@@ -25,7 +25,7 @@ PC_Info_RX_Typedef PC_RxInfo = {
 };
 PC_Info_TX_Typedef PC_TxInfo;
 
-uint8_t PC_UploadBuf[PC_TX_BUF_LEN];
+uint8_t PC_UploadBuf[PC_TX_LEN];
 uint8_t usb_cnt;
 
 __attribute__((section (".AXI_SRAM"))) uint8_t PC_MultiRx_Buf[PC_RX_DATA_LEN];
@@ -151,7 +151,7 @@ void PC_Info_Upload()
     PC_UploadBuf[29] = PC_TxInfo.crc16 & 0xff;
     PC_UploadBuf[30] = (PC_TxInfo.crc16 >> 8) & 0xff;
 
-    USB_Transmit_Data(&PC_UploadBuf, PC_TX_LEN);
+    USB_Transmit_Data(PC_UploadBuf, PC_TX_LEN);
 }
 
 /**

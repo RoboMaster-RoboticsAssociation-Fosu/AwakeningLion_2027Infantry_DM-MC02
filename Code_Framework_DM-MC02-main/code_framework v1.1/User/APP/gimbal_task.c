@@ -87,8 +87,8 @@ void Gimbal_Init(Gimbal_Info_Typedef *G)
 //    fp32 yaw_pos[3] = {90.0f, 0.0f, 0.0f};
 //    fp32 yaw_spd[3] = {30.0f, 0.0f, 0.0f};
 
-    fp32 pit_pos[3] = {25.0f, 0.0f, 0.0f};
-    fp32 pit_spd[3] = {0.8f, 0.0f, 0.0f};
+    fp32 pit_pos[3] = {25.5f, 0.0f, 0.0f};
+    fp32 pit_spd[3] = {0.65f, 0.0f, 0.0f};
 
     PID_init(&G->Yaw_Pos_PID,   PID_POSITION, yaw_pos, YAW_POS_MAX_OUT,   YAW_POS_MAX_IOUT);
     PID_init(&G->Yaw_Spd_PID,   PID_POSITION, yaw_spd, YAW_SPD_MAX_OUT,   YAW_SPD_MAX_IOUT);
@@ -113,7 +113,7 @@ void Gimbal_RC_Ctrl(Gimbal_Info_Typedef *G, Remote_Info_Typedef *rc)
     {
        return; 
     }
-    if (rc->rc.s[GIMBAL_ENABLE_SW] != RC_SW_UP)
+    if (rc->rc.s[GIMBAL_ENABLE_SW] == RC_SW_DOWN)
     {
         return;
     }
@@ -149,7 +149,7 @@ void Gimbal_Motor_Output(Gimbal_Info_Typedef *G, Remote_Info_Typedef *rc)
     }
 
     /*遥控器丢失或遥控器左拨杆未在打上，转矩归零*/
-    if (remote_ctrl.rc.s[GIMBAL_ENABLE_SW] != RC_SW_UP || rc->rc_lost)
+    if (remote_ctrl.rc.s[GIMBAL_ENABLE_SW] == RC_SW_DOWN || rc->rc_lost)
     {
 		G->yaw_torq   = 0.0f;
         G->pitch_torq = 0.0f;
@@ -192,13 +192,12 @@ void Gimbal_Motor_Output(Gimbal_Info_Typedef *G, Remote_Info_Typedef *rc)
 
     }
 
-    /*电流控制,编码器控注意不需要取反*/
-    G->DJI_Motor.Data.SET_Current = -G->yaw_torq;
-    uint8_t data[8] = {0, 0, 
-                    (uint8_t)(G->DJI_Motor.Data.SET_Current >> 8), 
-                    (uint8_t)(G->DJI_Motor.Data.SET_Current), 
-                    0, 0, 0, 0};
-    canx_send_data(&hfdcan2, Gimbal_6020_Motor_Yaw_TXID, data, 8);
+    /*电流控制*/
+    G->DJI_Motor.Data.SET_Current = G->yaw_torq;
+    uint8_t data[8] = {(uint8_t)(G->DJI_Motor.Data.SET_Current >> 8), 
+                        (uint8_t)(G->DJI_Motor.Data.SET_Current), 
+                        0, 0, 0, 0, 0, 0};
+    canx_send_data(&hfdcan3, Gimbal_6020_Motor_Yaw_TXID, data, 8);
     /*MIT模式: 只发转矩*/
     DM_Motor_Ctrl(&hfdcan1, &G->DM_Motor, 0.0f, 0.0f, 0.0f, 0.0f, G->pitch_torq, 0);
 //    G->pitch_torq = Gravity_compensation(INS.Pitch,Gimbal.DM_Motor.Data.vel);

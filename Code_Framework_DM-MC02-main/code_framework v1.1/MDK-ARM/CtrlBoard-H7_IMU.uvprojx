@@ -1210,6 +1210,11 @@
               <FileType>1</FileType>
               <FilePath>..\User\Devices\DJI_Motor\c615_simple.c</FilePath>
             </File>
+            <File>
+              <FileName>FOC_2305.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\User\Devices\DJI_Motor\FOC_2305.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -1933,6 +1938,11 @@
               <FileName>pc_task.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\User\APP\pc_task.c</FilePath>
+            </File>
+            <File>
+              <FileName>gim_cha_task.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\User\APP\gim_cha_task.c</FilePath>
             </File>
           </Files>
         </Group>
