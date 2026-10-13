@@ -10,7 +10,7 @@
 #include "c615_simple.h"
 #include "FOC_2305.h"
 
-#define SHOOT_CONTINUE_FIRE_INTERVAL_MS     40      //发弹间隔时间(ms), 连发时两发间最小间隔
+#define SHOOT_CONTINUE_FIRE_INTERVAL_MS     37      //发弹间隔时间(ms), 连发时两发间最小间隔
 #define SHOOT_FIRE_INTERVAL_MS              1000    //发弹间隔时间(ms), 单发时两发间最小间隔
 
 /*电机索引*/
@@ -24,11 +24,11 @@
 #define Shoot_Motor_FEEDER_TxID     0x1FF   //拨盘can发送id(can2)
 #define Shoot_Motor_FIR1_RxID       0x201   //左摩擦轮反馈id(can1)
 #define Shoot_Motor_FIR2_RxID       0x202   //右摩擦轮反馈id(can1)
-#define Shoot_Motor_FEEDER_RxID     0x206   //拨盘电机反馈id(can2)
+#define Shoot_Motor_FEEDER_RxID     0x205   //拨盘电机反馈id(can2)
 
 /*摩擦轮转速*/
-#define FIR1_RPM_DEFAULT         20000        //左摩擦轮目标转速(RPM)
-#define FIR2_RPM_DEFAULT         20000        //右摩擦轮目标转速(RPM)
+#define FIR1_RPM_DEFAULT         5600        //左摩擦轮目标转速(RPM)
+#define FIR2_RPM_DEFAULT         5600        //右摩擦轮目标转速(RPM)
 
 /*拨盘参数*/
 #define FEEDER_FIRE_ANGLE           45.0f          //单发转动角度(°)
@@ -65,12 +65,7 @@
 #define FEEDER_KI               0.1f
 #define FEEDER_KD               0.0f
 
-#define FEEDER_SUPP_RPM          1500.0f     //匀速补弹目标速度
-
-/*遥控器通道映射*/
-#define SHOOT_FIRE_SW           1           //s[1] = 右开关: UP=1, MID=3, DOWN=2
-
-#define SHOOT_SW_DEBOUNCE_CNT   5           //拨杆去抖计数值
+#define FEEDER_SUPP_RPM          500.0f     //匀速补弹目标速度
 
 #define FEEDER_FIRE_MAX_CYCLES  50          //拨盘超时阈值
 

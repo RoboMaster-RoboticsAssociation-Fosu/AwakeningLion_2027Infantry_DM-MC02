@@ -25,22 +25,11 @@
 #define Gimbal_J4310_Motor_Pitch_TXID  0x02
 #define Gimbal_6020_Motor_Yaw_TXID    0x1FE
 #define Gimbal_J4310_Motor_Pitch_RXID  0x12
-#define Gimbal_6020_Motor_Yaw_RXID    0x205
-
-/*遥控器通道映射*/
-#define GIMBAL_YAW_CH           2       //左摇杆左右
-#define GIMBAL_PITCH_CH         1       //右摇杆上下
-#define GIMBAL_ENABLE_SW        0       //左拨杆
-
-/*遥控器灵敏度*/
-#define GIMBAL_YAW_SENSITIVITY   0.000025f //yaw灵敏度
-//#define GIMBAL_YAW_SENSITIVITY   0.0003f //yaw编码器控灵敏度
-#define GIMBAL_PITCH_SENSITIVITY 0.000007f //pit灵敏度
-#define GIMBAL_RC_DEADZONE       10     //摇杆死区，Remote_Control中也有死区，后续测试是否需要
+#define Gimbal_6020_Motor_Yaw_RXID    0x206
 
 /*PITCH 机械限位*/
-#define PITCH_POS_MAX            0.45f //pit最高机械角
-#define PITCH_POS_MIN            -0.40f //pit最低机械角
+#define PITCH_POS_MAX            0.60f //pit最高机械角
+#define PITCH_POS_MIN            -0.55f //pit最低机械角
 
 /*任务周期*/
 #define GIMBAL_TASK_PERIOD_MS    2     //freertos任务阻塞时间
@@ -57,7 +46,7 @@
 #define YAW_SPD_KP               1.0f
 #define YAW_SPD_KI               0.0f
 #define YAW_SPD_KD               0.0f
-#define YAW_SPD_MAX_OUT          15000.0f   //最大输出=电流 A
+#define YAW_SPD_MAX_OUT          7000.0f   //最大输出=电流 A
 #define YAW_SPD_MAX_IOUT         2000.0f
 
 /*PID 参数: PITCH 位置环*/
@@ -74,9 +63,17 @@
 #define PITCH_SPD_MAX_OUT        3.0f       //最大输出=转矩 Nm
 #define PITCH_SPD_MAX_IOUT       0.5f
 
+/*云台使能枚举*/
+typedef enum
+{
+    GIMBAL_DISABLE = 0,         //失能: 转矩/电流归零, 目标值跟随
+    GIMBAL_ENABLE,              //使能
+} Gimbal_State_e;
+
 /*云台信息结构体*/
 typedef struct
 {
+    Gimbal_State_e Gimbal_Ctrl;
     DM_Motor_Info_Typedef DM_Motor;         //yaw电机信息
     DJI_Motor_Info_Typedef DJI_Motor;       //pitch电机信息
     PidTypedef            Yaw_Pos_PID;      //yaw位置环PID

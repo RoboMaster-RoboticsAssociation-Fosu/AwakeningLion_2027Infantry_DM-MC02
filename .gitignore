@@ -88,3 +88,6 @@ JLinkLog.txt
 # 系统垃圾
 Thumbs.db
 .DS_Store
+
+# 本地 ACL 修复备份（DSH 沙箱权限问题的产物，不上传）
+dsh-acl-recovery/

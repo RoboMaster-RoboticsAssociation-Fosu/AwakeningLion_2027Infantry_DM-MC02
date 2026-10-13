@@ -35,8 +35,8 @@
 #define KD_MIN    0.0f
 #define KD_MAX    5.0f
 
-#define J4310_P_MIN     -12.5f
-#define J4310_P_MAX     12.5f
+#define J4310_P_MIN     -3.14f
+#define J4310_P_MAX     3.14f
 #define J4310_V_MIN     -30.0f
 #define J4310_V_MAX     30.0f
 #define J4310_T_MIN     -10.0f

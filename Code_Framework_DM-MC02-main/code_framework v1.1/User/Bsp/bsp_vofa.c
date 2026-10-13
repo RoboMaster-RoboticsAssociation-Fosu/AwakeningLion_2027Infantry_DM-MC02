@@ -24,11 +24,11 @@ void Vofa_Send()
 	if (huart10.gState != HAL_UART_STATE_READY)
         return;  // 发送失败则跳过
 	
-	vofa_data[0] = Shoot.feeder_target_angle; 
-	vofa_data[1] = Shoot.feeder_angle_start;
-	vofa_data[2] = Shoot.Motor[2].Data.SET_Current; 
-	vofa_data[3] = Shoot.last_feeder_angle_start;
-	vofa_data[4] = 0;
+	vofa_data[0] = INS.YawTotalAngle; 
+	vofa_data[1] = Gimbal.yaw_target;
+	vofa_data[2] = Gimbal.yaw_torq; 
+	vofa_data[3] = Shoot.Motor[0].Data.Velocity;
+	vofa_data[4] = Shoot.Motor[1].Data.Velocity;
 	vofa_data[5] = 0;
     memcpy(vofa_tx_buf, vofa_data, VOFA_CH_NUM * 4);
     HAL_UART_Transmit_DMA(&huart10, vofa_tx_buf, sizeof(vofa_tx_buf));

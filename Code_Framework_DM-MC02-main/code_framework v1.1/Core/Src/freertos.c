@@ -32,6 +32,7 @@
 #include "shoot_task.h"
 #include "pc_task.h"
 #include "gim_cha_task.h"
+#include "remote_task.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -61,6 +62,7 @@ osThreadId GIMBAL_TASKHandle;
 osThreadId SHOOT_TASKHandle;
 osThreadId PC_TASKHandle;
 osThreadId GIM_CHA_TASKHandle;
+osThreadId REMOTE_TASKHandle;
 
 /* Private function prototypes -----------------------------------------------*/
 /* USER CODE BEGIN FunctionPrototypes */
@@ -75,6 +77,7 @@ void GIMBAL_Task(void const * argument);
 void SHOOT_Task(void const * argument);
 void PC_Task(void const * argument);
 void GIM_CHA_Task(void const * argument);
+void REMOTE_Task(void const * argument);
 
 extern void MX_USB_DEVICE_Init(void);
 void MX_FREERTOS_Init(void); /* (MISRA C 2004 rule 8.1) */
@@ -137,6 +140,10 @@ void MX_FREERTOS_Init(void) {
   /* definition and creation of GIM_CHA_TASK */
   osThreadDef(GIM_CHA_TASK, GIM_CHA_Task, osPriorityAboveNormal, 0, 512);
   GIM_CHA_TASKHandle = osThreadCreate(osThread(GIM_CHA_TASK), NULL);
+
+  /* definition and creation of REMOTE_TASK */
+  osThreadDef(REMOTE_TASK, REMOTE_Task, osPriorityHigh, 0, 512);
+  REMOTE_TASKHandle = osThreadCreate(osThread(REMOTE_TASK), NULL);
 
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
@@ -292,6 +299,24 @@ void GIM_CHA_Task(void const * argument)
     gim_cha_task();
   }
   /* USER CODE END GIM_CHA_Task */
+}
+
+/* USER CODE BEGIN Header_REMOTE_Task */
+/**
+* @brief Function implementing the REMOTE_TASK thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_REMOTE_Task */
+void REMOTE_Task(void const * argument)
+{
+  /* USER CODE BEGIN REMOTE_Task */
+  /* Infinite loop */
+  for(;;)
+  {
+    remote_task();
+  }
+  /* USER CODE END REMOTE_Task */
 }
 
 /* Private application code --------------------------------------------------*/

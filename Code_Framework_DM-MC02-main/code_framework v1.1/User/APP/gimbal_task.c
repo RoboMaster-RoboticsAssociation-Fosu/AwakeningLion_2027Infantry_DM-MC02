@@ -16,14 +16,15 @@ Gimbal_Info_Typedef Gimbal = {
     .yaw_target   = 0.0f,
     .pitch_target = 0.0f,
     .init_flag    = 0,
+    .Gimbal_Ctrl = GIMBAL_DISABLE,
 
-    .DJI_Motor= {
+    .DJI_Motor = {
         .ID_Set.TxIdentifier = Gimbal_6020_Motor_Yaw_TXID,
         .ID_Set.RxIdentifier = Gimbal_6020_Motor_Yaw_RXID,
         .Motor_Type          = DJI_GM6020,
          
     },
-    .DM_Motor= {
+    .DM_Motor = {
         .ID_Set.TxIdentifier = Gimbal_J4310_Motor_Pitch_TXID,
         .ID_Set.RxIdentifier = Gimbal_J4310_Motor_Pitch_RXID,
         .Motor_Type          = DM_J4310,
@@ -39,7 +40,6 @@ void gimbal_task(void)
     uint8_t pitch_test_done = 0;
     while (1)
     {
-        Gimbal_RC_Ctrl(&Gimbal, &remote_ctrl);
         Gimbal_Motor_Output(&Gimbal, &remote_ctrl);
 
 //				//拟合重力补偿用
@@ -80,15 +80,15 @@ void Gimbal_Init(Gimbal_Info_Typedef *G)
 	osDelay(100);
 
     /*初始化 4 个 PID: 位置环 + 速度环*/
-    fp32 yaw_pos[3] = {25.0f, 0.01f, 0.0f};
-    fp32 yaw_spd[3] = {6000.0f, 0.0f, 0.0f};
+    fp32 yaw_pos[3] = {20.0f, 0.01f, 0.0f};
+    fp32 yaw_spd[3] = {4000.0f, 0.0f, 0.0f};
 
     /*yaw编码器控pid*/
 //    fp32 yaw_pos[3] = {90.0f, 0.0f, 0.0f};
 //    fp32 yaw_spd[3] = {30.0f, 0.0f, 0.0f};
 
-    fp32 pit_pos[3] = {25.5f, 0.0f, 0.0f};
-    fp32 pit_spd[3] = {0.65f, 0.0f, 0.0f};
+    fp32 pit_pos[3] = {25.0f, 0.0f, 0.0f};
+    fp32 pit_spd[3] = {0.8f, 0.0f, 0.0f};
 
     PID_init(&G->Yaw_Pos_PID,   PID_POSITION, yaw_pos, YAW_POS_MAX_OUT,   YAW_POS_MAX_IOUT);
     PID_init(&G->Yaw_Spd_PID,   PID_POSITION, yaw_spd, YAW_SPD_MAX_OUT,   YAW_SPD_MAX_IOUT);
@@ -97,47 +97,10 @@ void Gimbal_Init(Gimbal_Info_Typedef *G)
 
     G->yaw_torq   = 0.0f;
     G->pitch_torq = 0.0f;
-    G->pitch_target = 30895.0;
+    G->pitch_target = 0.0f;
 	G->yaw_target = INS.YawTotalAngle;
 
     G->init_flag = 1;
-}
-
-/*遥控器摇杆值映射到云台yaw，pit目标值*/
-void Gimbal_RC_Ctrl(Gimbal_Info_Typedef *G, Remote_Info_Typedef *rc)
-{
-    /*遥控器丢失或遥控器左拨杆未在打上，不映射遥控器值*/
-    Remote_Offline_Detect(rc);
-
-    if (rc->rc_lost)
-    {
-       return; 
-    }
-    if (rc->rc.s[GIMBAL_ENABLE_SW] == RC_SW_DOWN)
-    {
-        return;
-    }
-
-
-    float yaw_in   = (float)rc->rc.ch[GIMBAL_YAW_CH];
-    float pitch_in = (float)rc->rc.ch[GIMBAL_PITCH_CH];
-    if(fabsf(yaw_in) < GIMBAL_RC_DEADZONE)
-    {
-        yaw_in = 0.0f;
-    }
-    if(fabsf(pitch_in) < GIMBAL_RC_DEADZONE)
-    {
-        pitch_in = 0.0f;
-    }
-
-    float yaw_rate   = yaw_in   * GIMBAL_YAW_SENSITIVITY;
-    float pitch_rate = pitch_in * GIMBAL_PITCH_SENSITIVITY;
-
-    /* YAW: 目标连续累加, 反馈用 INS.YawTotalAngle, 永不跳变 */
-    G->yaw_target -= yaw_rate;
-
-    G->pitch_target += pitch_rate;
-    G->pitch_target = float_constrain(G->pitch_target, PITCH_POS_MIN, PITCH_POS_MAX);
 }
 
 /*双环PID → pit使用MIT转矩输出，yaw使用电流输出*/
@@ -149,7 +112,7 @@ void Gimbal_Motor_Output(Gimbal_Info_Typedef *G, Remote_Info_Typedef *rc)
     }
 
     /*遥控器丢失或遥控器左拨杆未在打上，转矩归零*/
-    if (remote_ctrl.rc.s[GIMBAL_ENABLE_SW] == RC_SW_DOWN || rc->rc_lost)
+    if (G->Gimbal_Ctrl == GIMBAL_DISABLE)
     {
 		G->yaw_torq   = 0.0f;
         G->pitch_torq = 0.0f;
@@ -166,7 +129,7 @@ void Gimbal_Motor_Output(Gimbal_Info_Typedef *G, Remote_Info_Typedef *rc)
                                       G->yaw_target);
 
         /*内环*/
-        G->yaw_torq = PID_Calc(&G->Yaw_Spd_PID,
+        G->yaw_torq = -PID_Calc(&G->Yaw_Spd_PID,
                             INS.Gyro[2], yaw_spd_cmd);
 
         /*yaw编码器控pid计算*/
@@ -187,17 +150,18 @@ void Gimbal_Motor_Output(Gimbal_Info_Typedef *G, Remote_Info_Typedef *rc)
                                      G->pitch_target);
 
         /*内环*/
-        G->pitch_torq = PID_Calc(&G->Pitch_Spd_PID,
-                              G->DM_Motor.Data.vel, pit_spd_cmd);
+        G->pitch_torq = (PID_Calc(&G->Pitch_Spd_PID,
+                              G->DM_Motor.Data.vel, -pit_spd_cmd));
 
     }
 
     /*电流控制*/
     G->DJI_Motor.Data.SET_Current = G->yaw_torq;
-    uint8_t data[8] = {(uint8_t)(G->DJI_Motor.Data.SET_Current >> 8), 
+    uint8_t data[8] = {0, 0,
+                        (uint8_t)(G->DJI_Motor.Data.SET_Current >> 8), 
                         (uint8_t)(G->DJI_Motor.Data.SET_Current), 
-                        0, 0, 0, 0, 0, 0};
-    canx_send_data(&hfdcan3, Gimbal_6020_Motor_Yaw_TXID, data, 8);
+                        0, 0, 0, 0};
+//    canx_send_data(&hfdcan2, Gimbal_6020_Motor_Yaw_TXID, data, 8);
     /*MIT模式: 只发转矩*/
     DM_Motor_Ctrl(&hfdcan1, &G->DM_Motor, 0.0f, 0.0f, 0.0f, 0.0f, G->pitch_torq, 0);
 //    G->pitch_torq = Gravity_compensation(INS.Pitch,Gimbal.DM_Motor.Data.vel);

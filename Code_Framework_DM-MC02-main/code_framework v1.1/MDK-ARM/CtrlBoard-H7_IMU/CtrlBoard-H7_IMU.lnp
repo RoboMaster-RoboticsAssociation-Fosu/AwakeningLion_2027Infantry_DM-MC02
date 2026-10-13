@@ -75,6 +75,7 @@
 "ctrlboard-h7_imu\shoot_task.o"
 "ctrlboard-h7_imu\pc_task.o"
 "ctrlboard-h7_imu\gim_cha_task.o"
+"ctrlboard-h7_imu\remote_task.o"
 "ctrlboard-h7_imu\bsp_dwt.o"
 "ctrlboard-h7_imu\bsp_pwm.o"
 "ctrlboard-h7_imu\bsp_uart.o"
